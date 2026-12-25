@@ -1,14 +1,17 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-t=$(mktemp -d)
-: "${BT:=/tmp/sdk/android-14}" "${JAR:=/tmp/sdk/android-9/android.jar}" "${KEY:=/tmp/test390.p12}"
-if [ ! -f "$KEY" ]; then keytool -genkeypair -keystore "$KEY" -alias diag -keyalg RSA -validity 3650 -storepass android -dname CN=CM390-Diagnostic; fi
-if command -v javac >/dev/null; then javac -source 8 -target 8 -classpath "$JAR" -d "$t" *.java
-else java -jar /tmp/sdk/ecj.jar -8 -proc:none -classpath "$JAR" -d "$t" *.java; fi
-"$BT/d8" --min-api 26 --lib "$JAR" --output "$t" "$t"/id/hu/cm390/*.class
-"$BT/aapt" package -M AndroidManifest.xml -A assets -I "$JAR" -F "$t/base.apk"
-(cd "$t"; zip -q base.apk classes.dex)
-"$BT/zipalign" 4 "$t/base.apk" "$t/aligned.apk"
-"$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --ks "$KEY" --ks-pass pass:android --out ../CM390.apk "$t/aligned.apk"
-"$BT/apksigner" verify --verbose ../CM390.apk
+
+GRADLE_BIN="${GRADLE_BIN:-./gradlew}"
+"$GRADLE_BIN" --no-daemon :app:assembleDebug
+cp app/build/outputs/apk/debug/app-debug.apk ../CM390.apk
+
+SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+if [ -n "$SDK_ROOT" ] && [ -x "$SDK_ROOT/build-tools/34.0.0/apksigner" ]; then
+  "$SDK_ROOT/build-tools/34.0.0/apksigner" verify --min-sdk-version 21 --verbose ../CM390.apk
+elif command -v apksigner >/dev/null; then
+  apksigner verify --min-sdk-version 21 --verbose ../CM390.apk
+else
+  echo "APK dibuat, tetapi apksigner tidak tersedia untuk verifikasi." >&2
+  exit 1
+fi
