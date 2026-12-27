@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import com.shilapi.xcertplay.transport.BlockingDuplexByteStream;
 import com.shilapi.xcertplay.transport.WakeableBlockingDuplexByteStream;
 import com.shilapi.xcertplay.usbbt.UsbBtBluetoothAdapter;
+import com.shilapi.xcertplay.usbbt.UsbBtPairingAgent;
 
 import org.json.JSONObject;
 
@@ -81,6 +82,10 @@ public final class UsbBtHostStack implements Closeable {
                 });
     }
 
+    void setPairingUi(UsbBtPairingAgent.PairingUiCallback callback) {
+        adapter.setPairingUi(callback);
+    }
+
     public void start() throws IOException {
         start(false);
     }
@@ -122,6 +127,7 @@ public final class UsbBtHostStack implements Closeable {
             record("controller_ready", new JSONObject()
                     .put("hciVersion", getControllerHciVersion())
                     .put("hciManufacturer", getControllerManufacturer())
+                    .put("bondedPeerCount", adapter.bondedPeerAddresses().size())
                     .put("eirWriteStatus", adapter.getEirWriteStatus())
                     .put("classOfDeviceWriteStatus", adapter.getClassOfDeviceWriteStatus())
                     .put("scanEnableRequested", getScanEnableRequested())
@@ -509,8 +515,9 @@ public final class UsbBtHostStack implements Closeable {
             rfcommPeerAddress = peer;
             lastState = "rfcomm_connected";
             stateLock.notifyAll();
-            return true;
         }
+        record("rfcomm_connected", new JSONObject());
+        return true;
     }
 
     private void fail(String stage, IOException error) {

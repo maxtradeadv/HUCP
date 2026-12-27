@@ -57,7 +57,7 @@ class UsbBtPairingAgent(
         /**
          * Extract the 6-digit Numeric Comparison value from a
          * User_Confirmation_Request event: params = BD_ADDR(6) |
-         * numeric_value(4 LE). Returns null when params are too short.
+         * numeric_value(4 LE). Returns null for a short or out-of-range value.
          * Pure function, unit-tested.
          */
         fun extractSixDigitNumber(params: ByteArray): Int? {
@@ -66,7 +66,7 @@ class UsbBtPairingAgent(
                 ((params[7].toInt() and 0xFF) shl 8) or
                 ((params[8].toInt() and 0xFF) shl 16) or
                 ((params[9].toInt() and 0xFF) shl 24)
-            return ((raw.toLong() and 0xFFFFFFFFL) % 1_000_000).toInt()
+            return raw.takeIf { it in 0..999999 }
         }
     }
 
@@ -76,7 +76,7 @@ class UsbBtPairingAgent(
      * [onNumericComparison] should return promptly after showing the UI and
      * invoke [confirm] from the UI thread when the user decides.
      */
-    interface PairingUiCallback {
+    fun interface PairingUiCallback {
         fun onNumericComparison(bdAddr: String, sixDigitNumber: Int, confirm: (accepted: Boolean) -> Unit)
     }
 
@@ -201,13 +201,13 @@ class UsbBtPairingAgent(
     private fun onUserConfirmationRequest(event: HciProtocol.HciEvent) {
         val bdAddr = bdAddrFrom(event) ?: return
         val callback = uiCallback
-        if (callback == null || event.params.size < 10) {
+        if (callback == null) {
             autoConfirm(bdAddr, event)
             return
         }
         // Numeric value is a 32-bit LE integer; displayed as 6 decimal digits.
         val sixDigits = extractSixDigitNumber(event.params) ?: run {
-            autoConfirm(bdAddr, event)
+            rejectNewBond(event)
             return
         }
         val latch = CountDownLatch(1)

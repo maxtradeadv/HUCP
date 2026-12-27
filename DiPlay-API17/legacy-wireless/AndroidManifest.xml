@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
- <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.headunit.diplay.hybrid" android:versionCode="149" android:versionName="0.1.148-phone-enrollment-test">
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.headunit.diplay.hybrid" android:versionCode="153" android:versionName="0.1.148-hu.4">
  <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
  <uses-permission android:name="android.permission.INTERNET" />
  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -18,7 +18,7 @@
  <uses-feature android:name="android.hardware.location.gps" android:required="false" />
  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
  <uses-feature android:name="android.hardware.microphone" android:required="false" />
- <application android:name="local.headunit.diplay.DiPlayApplication" android:icon="@drawable/ic_carplay" android:label="DiPlay &#26080;&#32447; CarPlay" android:theme="@style/DiPlayTheme" android:allowBackup="false">
+ <application android:name="local.headunit.diplay.DiPlayApplication" android:icon="@drawable/ic_carplay" android:label="DiPlay Wireless HU" android:theme="@style/DiPlayTheme" android:allowBackup="false">
   <activity android:name="local.headunit.diplay.MainActivity" android:launchMode="singleTask" android:exported="true" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden">
    <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
   </activity>

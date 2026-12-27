@@ -6,7 +6,7 @@ import java.io.*;import java.net.*;import java.util.*;import java.util.concurren
 
 /** API17 external USB Bluetooth plus Wi-Fi CarPlay connection panel. */
 public class MainActivity extends Activity {
- static final String PREF_BLUETOOTH_NAME="bluetooth_name",PREF_BT_EIR_PROFILE="bluetooth_eir_profile";static final String DEFAULT_BLUETOOTH_NAME="SG24";static final long CONNECT_QUEUE_TIMEOUT_MS=20000;
+ static final String PREF_BLUETOOTH_NAME="bluetooth_name",PREF_BT_EIR_PROFILE="bluetooth_eir_profile";static final String DEFAULT_BLUETOOTH_NAME="DiPlay-HU";static final long CONNECT_QUEUE_TIMEOUT_MS=20000;
  static boolean isValidBluetoothName(String value){if(value==null)return false;String name=value.trim();if(name.length()==0)return false;int bytes=0;for(int i=0;i<name.length();i++){char c=name.charAt(i);if(Character.isISOControl(c)||(c>=0xd800&&c<=0xdfff))return false;bytes+=c<=0x7f?1:c<=0x7ff?2:3;if(bytes>32)return false;}return true;}
  static String bluetoothName(Context context){String value=context.getSharedPreferences("hybrid_settings",MODE_PRIVATE).getString(PREF_BLUETOOTH_NAME,DEFAULT_BLUETOOTH_NAME);if("DiPlay Hybrid".equals(value))value=DEFAULT_BLUETOOTH_NAME;return isValidBluetoothName(value)?value.trim():DEFAULT_BLUETOOTH_NAME;}
  static int bluetoothEirProfile(Context context,boolean carPlayDefault){return context.getSharedPreferences("hybrid_settings",MODE_PRIVATE).getInt(PREF_BT_EIR_PROFILE,carPlayDefault?1:0)==1?1:0;}
@@ -66,8 +66,10 @@ public class MainActivity extends Activity {
  public void onCreate(Bundle state){
   super.onCreate(state);
   active=this;
+  if (state != null) pendingHuReport = state.getString("hu_pending_report");
   startupBuilding=true;
   activityStartedAt=SystemClock.elapsedRealtime();
+  setForceSoftAp(preferredHotspot());
   boolean bootAuthorized=consumeBootLaunch(getIntent());
   boolean autoLaunch=bootAuthorized||consumeUsbAttachLaunch(getIntent());
   if(autoLaunch)armBootAutoConnection(activityStartedAt);
@@ -122,11 +124,13 @@ public class MainActivity extends Activity {
   status=new TextView(this);status.setTextSize(16);status.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));status.setTextColor(0xffe6f0f8);status.setText("\u7b49\u5f85 iPhone");statusLine.addView(status);statusCard.addView(statusLine);
   boolean wifiDirect = prefersWifiDirect();
   operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"投屏优先使用车机 Wi-Fi Direct。":"通过 CM390 或 CM591 连接 iPhone，投屏使用车载热点。");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
-   button(root,"\u8fde\u63a5",new Runnable(){public void run(){requestManualConnection();}});
-  button(root,"\u505c\u6b62",new Runnable(){public void run(){stopConnection();}});
-  hotspotSettingsButton=button(root,"车载热点",new Runnable(){public void run(){showHotspotPassphraseDialog();}});
+   button(root,"Hubungkan",new Runnable(){public void run(){requestManualConnection();}});
+  button(root,"Putuskan",new Runnable(){public void run(){stopConnection();}});
+  hotspotSettingsButton=button(root,"Hotspot HU",new Runnable(){public void run(){showHotspotPassphraseDialog();}});
   hotspotSettingsButton.setVisibility(wifiDirect ? View.GONE : View.VISIBLE);
   button(root,"在线更新",new Runnable(){public void run(){CompatibilityTools.checkForUpdate(MainActivity.this);}});
+  button(root,"Mode jaringan",new Runnable(){public void run(){showNetworkMode();}});
+  button(root,"Diagnostik koneksi",new Runnable(){public void run(){showHuDiagnostics();}});
   button(root,"提交日志",new Runnable(){public void run(){CompatibilityTools.open(MainActivity.this);}});
   frameRateButton=button(root,FRAME_RATE_ACTION,new Runnable(){public void run(){showFrameRateDialog();}});
   callPlaybackButton=button(root,CALL_VOLUME_ACTION,new Runnable(){public void run(){showCallPlaybackDialog();}});
@@ -210,7 +214,7 @@ public class MainActivity extends Activity {
  }
  private void armBootAutoConnection(long now){
   clearHotspotRecovery();
-  setForceSoftAp(false);
+  setForceSoftAp(preferredHotspot());
   connectPending=true;
   connectPendingSince=now;
   autoConnectArmed=true;
@@ -288,6 +292,131 @@ public class MainActivity extends Activity {
  }
 
  int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+
+ private static final String PREF_HU_HOTSPOT = "hu_hotspot_preferred";
+ private static final int SAVE_HU_DIAGNOSTICS = 715;
+ private String pendingHuReport;
+
+ private boolean preferredHotspot() {
+  boolean knownHu = "ac8227l".equalsIgnoreCase(Build.HARDWARE) && Build.VERSION.SDK_INT == 23;
+  return getSharedPreferences("hybrid_settings", MODE_PRIVATE).getBoolean(PREF_HU_HOTSPOT, knownHu);
+ }
+
+ private AlertDialog wirelessPairingDialog;
+
+ static void confirmWirelessPairing(String attempt, int code,
+         kotlin.jvm.functions.Function1<? super Boolean, kotlin.Unit> answer) {
+  final MainActivity activity = active;
+  if (activity == null) {
+   answer.invoke(false);
+   return;
+  }
+  final long deadline = SystemClock.elapsedRealtime() + 28_000L;
+  activity.uiHandler.post(() -> activity.showWirelessPairing(attempt, code, deadline, answer));
+ }
+
+ private boolean canConfirmPairing(String attempt, long deadline) {
+  return active == this && resumed && !closed && !isFinishing()
+      && SystemClock.elapsedRealtime() < deadline
+      && attempt.equals(connectionId) && attempt.equals(WiredService.currentConnectionId());
+ }
+
+ private void showWirelessPairing(String attempt, int code, long deadline,
+         kotlin.jvm.functions.Function1<? super Boolean, kotlin.Unit> answer) {
+  if (!canConfirmPairing(attempt, deadline)) {
+   answer.invoke(false);
+   return;
+  }
+  dismissWirelessPairing();
+  final java.util.concurrent.atomic.AtomicBoolean answered = new java.util.concurrent.atomic.AtomicBoolean();
+  AlertDialog prompt = new AlertDialog.Builder(this)
+      .setTitle("Cocokkan kode dengan iPhone")
+      .setMessage(String.format(Locale.US, "%06d", code))
+      .setPositiveButton("Kode sama", (dialog, which) -> {
+       if (answered.compareAndSet(false, true)) answer.invoke(canConfirmPairing(attempt, deadline));
+      })
+      .setNegativeButton("Tolak", null).create();
+  prompt.setOnDismissListener(dialog -> {
+   if (answered.compareAndSet(false, true)) answer.invoke(false);
+   if (wirelessPairingDialog == prompt) wirelessPairingDialog = null;
+  });
+  wirelessPairingDialog = prompt;
+  prompt.show();
+  uiHandler.postDelayed(() -> {
+   if (wirelessPairingDialog == prompt) prompt.dismiss();
+  }, Math.max(0L, deadline - SystemClock.elapsedRealtime()));
+ }
+
+ private void dismissWirelessPairing() {
+  if (wirelessPairingDialog != null) wirelessPairingDialog.dismiss();
+ }
+
+ private void showNetworkMode() {
+  if (interactionBusy() || WiredService.isBusy()) {
+   showOperation("Putuskan koneksi sebelum mengubah mode jaringan.");
+   return;
+  }
+  String[] modes = {"Hotspot HU", "Otomatis • utamakan Wi-Fi Direct"};
+  new AlertDialog.Builder(this).setTitle("Mode jaringan")
+      .setSingleChoiceItems(modes, preferredHotspot() ? 0 : 1, (dialog, choice) -> {
+       boolean hotspot = choice == 0;
+       getSharedPreferences("hybrid_settings", MODE_PRIVATE).edit().putBoolean(PREF_HU_HOTSPOT, hotspot).apply();
+       setForceSoftAp(hotspot);
+       showOperation(hotspot ? "Aktifkan hotspot HU dan sambungkan iPhone ke jaringan itu."
+                            : "DiPlay akan mengutamakan Wi-Fi Direct.");
+       dialog.dismiss();
+      })
+      .setNegativeButton("Tutup", null).show();
+ }
+
+ private void showHuDiagnostics() {
+  worker.execute(() -> {
+   try {
+    String report = HuConnectionReport.collect(getApplicationContext());
+    runOnUiThread(() -> {
+     if (closed || isFinishing()) return;
+     TextView text = new TextView(this);
+     text.setText(report);
+     text.setTextIsSelectable(true);
+     text.setPadding(dp(20), dp(12), dp(20), dp(12));
+     ScrollView view = new ScrollView(this);
+     view.addView(text);
+     AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Diagnostik koneksi")
+         .setView(view).setNegativeButton("Tutup", null)
+         .setNeutralButton("Salin", (d, which) -> copyHuReport(report));
+     if (Build.VERSION.SDK_INT >= 19) {
+      dialog.setPositiveButton("Simpan log", (d, which) -> exportHuReport(report));
+     }
+     dialog.show();
+    });
+   } catch (Exception error) {
+    runOnUiThread(() -> showOperation("Gagal membaca log koneksi."));
+   }
+  });
+ }
+
+ private void copyHuReport(String report) {
+  android.content.ClipboardManager clipboard =
+      (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+  if (clipboard == null) {
+   showOperation("Papan klip tidak tersedia.");
+   return;
+  }
+  clipboard.setPrimaryClip(ClipData.newPlainText("DiPlay-HU", report));
+  showOperation("Log koneksi disalin.");
+ }
+
+ private void exportHuReport(String report) {
+  pendingHuReport = report;
+  try {
+   Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+       .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "DiPlay-HU.txt");
+   startActivityForResult(save, SAVE_HU_DIAGNOSTICS);
+  } catch (ActivityNotFoundException missing) {
+   pendingHuReport = null;
+   copyHuReport(report);
+  }
+ }
 
  private boolean prefersWifiDirect() {
   return !forceSoftAp && LegacyCarHotspot.usesWifiDirect(this);
@@ -1056,9 +1185,10 @@ public class MainActivity extends Activity {
  }
  void stopConnectionForCalibration(){stopConnectionCore(false);}
  private void stopConnectionCore(boolean userRequested){
+  dismissWirelessPairing();
   wifiSetupRequest++;
   clearHotspotRecovery();
-  if(userRequested)setForceSoftAp(false);
+  if(userRequested)setForceSoftAp(preferredHotspot());
   recordAutoConnectDecision("queue_cancelled","user_stop",null,0);
   if(runtimeReconnectPreviousId!=null)recordRuntimeReconnect("retry_cancelled","user_stop");
   resetPermissionConnectionRequest();
@@ -1153,6 +1283,7 @@ public class MainActivity extends Activity {
    showOperation("\u5df2\u6062\u590d\u5f53\u524d CarPlay \u8fde\u63a5");
    return;
   }
+  setForceSoftAp(preferredHotspot());
   checkWifiSetup(WifiPurpose.CONNECT);
  }
 
@@ -1241,7 +1372,7 @@ public class MainActivity extends Activity {
    }});
   }catch(Exception ignored){}
  }
- protected void onPause(){resumed=false;if(vehicleCapabilityCheck!=null)vehicleCapabilityCheck.dismiss();if(projectionTouch!=null)projectionTouch.setEnabled(false);videoCalibration.onPause();if(hotspotSettingsReturnPurpose!=null)leftForHotspotSettings=true;if(hotspotPrompt!=null)hotspotPrompt.dismiss();if(connectPending&&!connecting)recordBootWait("activity_background");if(uiBuilt){lifecycle("pause");if(preview!=null)WiredService.detachSurface(this);}uiHandler.removeCallbacks(tryConnection);super.onPause();}
+ protected void onPause(){resumed=false;dismissWirelessPairing();if(vehicleCapabilityCheck!=null)vehicleCapabilityCheck.dismiss();if(projectionTouch!=null)projectionTouch.setEnabled(false);videoCalibration.onPause();if(hotspotSettingsReturnPurpose!=null)leftForHotspotSettings=true;if(hotspotPrompt!=null)hotspotPrompt.dismiss();if(connectPending&&!connecting)recordBootWait("activity_background");if(uiBuilt){lifecycle("pause");if(preview!=null)WiredService.detachSurface(this);}uiHandler.removeCallbacks(tryConnection);super.onPause();}
  protected void onStop(){if(uiBuilt)lifecycle("background");super.onStop();}
  public static boolean wheelProbeActive(){return false;}
  static boolean isWheelDiagnosticKey(int code){
@@ -1527,9 +1658,32 @@ public class MainActivity extends Activity {
  }
 
  public void onBackPressed(){if(videoCalibration.isActive()){videoCalibration.cancel();return;}if(projectionMode){setProjectionMode(false);return;}if(connecting||runtimeReconnectPreviousId!=null){setProjectionMode(true);return;}super.onBackPressed();}
- protected void onActivityResult(int r,int code,Intent data){super.onActivityResult(r,code,data);}
+ @Override protected void onSaveInstanceState(Bundle state) {
+  super.onSaveInstanceState(state);
+  if (pendingHuReport != null) state.putString("hu_pending_report", pendingHuReport);
+ }
+
+ @Override protected void onActivityResult(int request, int code, Intent data) {
+  super.onActivityResult(request,code,data);
+  if (request != SAVE_HU_DIAGNOSTICS) return;
+  final String report = pendingHuReport;
+  pendingHuReport = null;
+  if (code != RESULT_OK || data == null || data.getData() == null || report == null) return;
+  worker.execute(() -> {
+   String message;
+   try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+    if (out == null) throw new IOException("Dokumen tidak tersedia");
+    out.write(report.getBytes("UTF-8"));
+    message = "Log koneksi tersimpan.";
+   } catch (Exception error) {
+    message = "Gagal menyimpan log koneksi.";
+   }
+   final String result = message;
+   runOnUiThread(() -> showOperation(result));
+  });
+ }
  static JSONArray snapshot(Context c)throws Exception{return DiagnosticLog.snapshot(c);}
  static void acknowledge(Context c,JSONArray rows)throws Exception{DiagnosticLog.acknowledge(c,rows);}
  String asset(String name)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(name),"UTF-8"));try{return r.readLine().trim();}finally{r.close();}}
-  public void onDestroy(){if(connectPending&&!connecting)recordAutoConnectDecision("queue_cancelled","activity_destroyed",null,0);closed=true;videoCalibration.destroy();if(frameRateDialog!=null)frameRateDialog.dismiss();if(callPlaybackDialog!=null)callPlaybackDialog.dismiss();clearRuntimeReconnect();clearHotspotRecovery();OnlineUpdate.cancel(this);startupBuilding=false;connectPending=false;connectPendingSince=0;uiHandler.removeCallbacksAndMessages(null);if(preview!=null)WiredService.detachSurface(this);if(active==this)active=null;if(portReceiverRegistered)try{unregisterReceiver(portStatus);}catch(Exception ignored){}clearUsbBluetoothPermission();authorizedUsbBtDevice=null;worker.shutdown();super.onDestroy();}
+  public void onDestroy(){dismissWirelessPairing();if(connectPending&&!connecting)recordAutoConnectDecision("queue_cancelled","activity_destroyed",null,0);closed=true;videoCalibration.destroy();if(frameRateDialog!=null)frameRateDialog.dismiss();if(callPlaybackDialog!=null)callPlaybackDialog.dismiss();clearRuntimeReconnect();clearHotspotRecovery();OnlineUpdate.cancel(this);startupBuilding=false;connectPending=false;connectPendingSince=0;uiHandler.removeCallbacksAndMessages(null);if(preview!=null)WiredService.detachSurface(this);if(active==this)active=null;if(portReceiverRegistered)try{unregisterReceiver(portStatus);}catch(Exception ignored){}clearUsbBluetoothPermission();authorizedUsbBtDevice=null;worker.shutdown();super.onDestroy();}
 }

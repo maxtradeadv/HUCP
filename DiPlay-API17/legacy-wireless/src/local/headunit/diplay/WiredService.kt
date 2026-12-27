@@ -1096,6 +1096,7 @@ class WiredService:Service() {
           unavailableOnRetry:ArrayList<String>?=null,selectionStartedAt:Long=requestStartedAt,
           coldHandoffPeer:String?=null){
   progressStage=stage;progressMessage=text
+  recordHuPhase("status",stage)
   if(stage=="PHONE_START"&&text.startsWith("PHONE_PROBE http://"))activeProbeUrl=text.substring("PHONE_PROBE ".length).trim()
   else if(stage=="AIRPLAY_HANDSHAKE"||stage=="AIRPLAY_ACTIVE"||stage=="VIDEO_READY"||stage=="FAILED"||stage=="DISCONNECTED"||stage=="STOPPED")activeProbeUrl=null
   if(stage=="FAILED")lastFailure=text
@@ -1392,7 +1393,20 @@ class WiredService:Service() {
  @Volatile private var activeDiagnosticStage="service_start"
  @Volatile private var progressStage="CONNECT_START"
  @Volatile private var progressMessage=""
- @Synchronized private fun phase(name:String){val now=SystemClock.elapsedRealtime();activeDiagnosticStage=name;CrashEvidence.updateStage(this,connectionId,name,usbLinked,videoReady,lastIap2MessageId);startup.advance(name,now);log("CONNECT_TIMING","completed=$previousPhase durationMs=${now-phaseAt} next=$name");phaseAt=now;previousPhase=name}
+ private fun recordHuPhase(kind:String, stage:String){
+  try{MainActivity.record(this,"HU_WIRELESS_PHASE",JSONObject().put("kind",kind).put("stage",stage))}
+  catch(_:Exception){}
+ }
+ @Synchronized private fun phase(name:String){
+  val now = SystemClock.elapsedRealtime()
+  activeDiagnosticStage = name
+  recordHuPhase("phase",name)
+  CrashEvidence.updateStage(this,connectionId,name,usbLinked,videoReady,lastIap2MessageId)
+  startup.advance(name,now)
+  log("CONNECT_TIMING","completed=$previousPhase durationMs=${now-phaseAt} next=$name")
+  phaseAt=now
+  previousPhase=name
+ }
  private fun availabilityState(line:String,key:String):String {
   val value=line.split(' ').firstOrNull{it.startsWith("$key=")}?.substringAfter('=')
   return when(value){"true"->"available";"false"->"unavailable";else->"unknown"}
@@ -1621,6 +1635,9 @@ class WiredService:Service() {
   }
   try{MainActivity.record(this,"USB_BT_STACK",JSONObject().put("stage","advertising_config").put("strategy",discoveryStrategy).put("configuredNameBytes",bluetoothName.toByteArray(Charsets.UTF_8).size).put("deviceVid",currentBt.vendorId).put("devicePid",currentBt.productId))}catch(_:Throwable){}
   val btStack=UsbBtHostStack(this,currentBt,btConnection,bluetoothName,eirProfile,activePhoneConnect,ats2851||rtlFirmwareCandidate);own(btStack,"usb_bt_host_stack")
+  btStack.setPairingUi { _, code, answer ->
+   MainActivity.confirmWirelessPairing(connectionId,code,answer)
+  }
   val btStartAt=SystemClock.elapsedRealtime();btStack.start(true)
   ConnectionPrewarm.warmWireless(this)
   val chipsetHint=UsbBluetoothProbe.chipsetHint(currentBt.vendorId,currentBt.productId)
