@@ -71,6 +71,10 @@ public class Main extends Activity {
   patch.setText("Izinkan firmware sementara jika ROM cocok");
   patch.setChecked(true);
   box.addView(patch);
+  useHotspot = new CheckBox(this);
+  useHotspot.setText("Uji hotspot HU (matikan pilihan ini untuk Wi-Fi Direct)");
+  useHotspot.setChecked(true);
+  box.addView(useHotspot);
   LinearLayout bar = new LinearLayout(this);
   box.addView(bar);
   start = button(bar, "Mulai tes", this::begin);
@@ -140,7 +144,7 @@ public class Main extends Activity {
 
  @Override protected void onDestroy() {
   cancel = true;
-  if (wifi != null) wifi.close();
+  closeNetworkTrial();
   releasePermissionRequest();
   super.onDestroy();
  }
@@ -188,20 +192,21 @@ public class Main extends Activity {
 
  void finishRun() {
   runOnUiThread(() -> {
-   if (wifi != null) wifi.close();
+   closeNetworkTrial();
    busy = waiting = false;
    releasePermissionRequest();
    if (isDestroyed()) return;
    start.setEnabled(true);
    stop.setEnabled(false);
    patch.setEnabled(true);
+   useHotspot.setEnabled(true);
    getWindow().clearFlags(128);
    if (cancel) state("Tes dihentikan");
   });
  }
  void fail(String s){state("Tes belum selesai");show("GAGAL • "+s);finishRun();}
  void begin(){
-  if(busy)return;busy=true;cancel=false;dev=null;allow=patch.isChecked();patch.setEnabled(false);start.setEnabled(false);stop.setEnabled(true);getWindow().addFlags(128);
+  if(busy)return;busy=true;cancel=false;dev=null;allow=patch.isChecked();patch.setEnabled(false);useHotspot.setEnabled(false);start.setEnabled(false);stop.setEnabled(true);getWindow().addFlags(128);
   log.setText("");state("Memeriksa USB");
   show(Build.MODEL+" / "+Build.HARDWARE+" / Android "+Build.VERSION.RELEASE+" API "+Build.VERSION.SDK_INT);
   show("Fitur sistem • USB host "+getPackageManager().hasSystemFeature("android.hardware.usb.host")+" / Wi-Fi Direct "+getPackageManager().hasSystemFeature("android.hardware.wifi.direct"));
@@ -230,10 +235,29 @@ public class Main extends Activity {
   }
  }
 
+ private CheckBox useHotspot;
  private WifiTrial wifi;
+ private HotspotTrial hotspot;
+
+ private void closeNetworkTrial() {
+  if (wifi != null) {
+   wifi.close();
+   wifi = null;
+  }
+  if (hotspot != null) {
+   hotspot.close();
+   hotspot = null;
+  }
+ }
  private void launch() {
+  new Thread(this::runTest, "DiPlayCM390").start();
+  if (useHotspot.isChecked()) {
+   show("Mode hotspot HU • sambungkan iPhone ke hotspot, lalu buka alamat uji di Safari.");
+   hotspot = new HotspotTrial(this);
+   hotspot.start();
+   return;
+  }
   wifi = new WifiTrial(this);
-  new Thread(this::runTest).start();
   if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != 0) {
    show("Izinkan lokasi untuk memeriksa Wi-Fi Direct.");
    try {
