@@ -97,6 +97,7 @@ internal class HciEventDispatcher(
                                 // Async commands finish later via Connection/Disconnection Complete.
                                 finish(reply.opcode, Result.success(byteArrayOf(0)))
                             }
+                            Unit
                         }
                     }
                     else -> if (!events.offer(event)) {

@@ -1,13 +1,18 @@
-# DiPlay Wireless • Uji HU Indonesia
+# DiPlay Wireless HU • 0.1.148-id.3
 
-Modifikasi HUCP atas sumber hange3514/DiPlay-API17 wireless-v0.1.148 (2ecbc7d), GPL-3.0. Lisensi dan atribusi ada di direktori utama DiPlay-API17. Edisi diagnostik ini memakai detektor CM390 1.2 dan data penemuan dari UsbBtIdentity.kt. APK hanya menguji visibilitas dan Wi-Fi Direct. Pairing, autentikasi MFi dan proyeksi CarPlay belum tersedia.
+Build Android Indonesia untuk memasangkan iPhone melalui UGREEN CM390. Modul ini memakai UsbBtBluetoothAdapter, UsbBtPairingAgent, LinkKeyStore, SDP dan RFCOMM dari sumber DiPlay-API17 wireless-v0.1.148. Nama pengumuman DiPlay-HU dan profil Bluetooth mengikuti hasil di HU 8227L. Kunci pasangan disimpan di data privat aplikasi.
 
-Empat log dari HU 8227L (API 23) mencatat `BUSY (2)` saat membuat grup Wi-Fi Direct. Profil Bluetooth berfungsi dan nama DiPlay-HU terlihat di CarPlay. Mode hotspot menguji akses jaringan lokal secara terpisah.
+## Pemasangan
 
-1. Saat parkir, tutup DiPlay dan CM390 Diagnostic. Cabut-pasang CM390.
-2. Nyalakan hotspot HU dan sambungkan iPhone melalui Pengaturan > Wi-Fi. Biarkan pilihan **Uji hotspot HU** aktif di aplikasi.
-3. Tekan **Mulai tes** dan izinkan USB. Selama tes, buka alamat `http://…:8765/uji` yang muncul di log menggunakan Safari pada iPhone. Respons halaman dan pesan **permintaan /uji diterima** mengonfirmasi akses lokal. Cek nama DiPlay-HU di Pengaturan > Umum > CarPlay secara terpisah.
-4. Tekan **Stop**, lalu **Simpan log**. Cabut adaptor setelah tes, terutama kalau reset USB gagal.
-5. Untuk menguji Wi-Fi Direct, matikan hotspot HU, aktifkan Wi-Fi dan lokasi, lalu hilangkan centang **Uji hotspot HU** sebelum memulai tes baru.
+1. Parkir kendaraan. Tutup aplikasi lain yang memakai dongle, cabut dan pasang kembali CM390. Instal APK sebagai pembaruan versi id.2.
+2. Sambungkan iPhone ke hotspot HU. Biarkan pilihan hotspot dicentang agar Bluetooth dapat dimulai langsung. Mode ini memakai jaringan yang disiapkan secara manual. Opsi Wi-Fi Direct meminta pembuatan grup terpisah.
+3. Tekan **Pasangkan**, izinkan USB, lalu pilih **DiPlay-HU** di Pengaturan > Umum > CarPlay pada iPhone dalam 120 detik. Pastikan kode enam digit sama sebelum mengonfirmasi di kedua layar.
+4. Periksa jumlah pasangan tersimpan dan status enkripsi. Tautan RFCOMM dapat ditutup oleh iPhone setelah pairing. Tekan **Simpan log** untuk menyimpan log koneksi. Tombol **Stop** menutup koneksi.
 
-API minimum 21, target 28, compile SDK 33, Java 8, v1. Jalankan bash build.sh dengan JDK 17 atau 21 dan Android SDK 33 serta Build Tools 34.0.0. Output di ../DiPlay-HU-ID.apk. Aset profil sudah disertakan. Untuk membuat ulang dari sumber upstream, gunakan bash generate-eir.sh dengan Kotlin 1.9.23.
+## Cakupan
+
+APK menangani pairing Bluetooth, penyimpanan pasangan, dan pembukaan kanal RFCOMM masuk. Integrasi sesi iAP2, autentikasi aksesori MFi dan proyeksi video/audio masih diperlukan untuk menampilkan CarPlay. Koneksi jaringan saja tidak menyelesaikan tahap tersebut.
+
+## Build
+
+Jalankan bash build.sh dari direktori hu-id dengan JDK 21, Gradle 8.9 melalui wrapper, Android SDK 33 dan Build Tools 34.0.0. Gradle mengompilasi sumber Bluetooth dari ../src dengan compiler Kotlin bawaan Gradle 8.9. Min SDK 21, target 28, Java 8 dan tanda tangan v1. Gunakan keystore yang sama untuk memperbarui APK. Lihat LICENSE di akar DiPlay-API17 untuk GPL-3.0 dan assets/Realtek.txt untuk firmware Realtek.

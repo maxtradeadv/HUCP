@@ -280,7 +280,7 @@ class UsbBtHci private constructor(
         val classOfDeviceWrite = command("Write_Class_Of_Device", HciProtocol.OP_WRITE_CLASS_OF_DEVICE,
             HciProtocol.encodeWriteClassOfDevice(identity.classOfDevice))
 
-        val txPower = if (ats2851 || eirProfile == 1) {
+        val txPower = if (name != "DiPlay-HU" && (ats2851 || eirProfile == 1)) {
             returns("Read_Inquiry_Response_TX_Power", HciProtocol.OP_READ_INQUIRY_RESPONSE_TX_POWER)?.getOrNull(1)?.toInt()
         } else null
         val eir = if (eirProfile == 1) identity.extendedInquiryResponse(txPower) else nameEir(name, txPower)

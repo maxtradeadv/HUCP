@@ -30,6 +30,8 @@ class UsbBtBluetoothAdapter(
     private val allowIap2ChannelFallback: Boolean,
     private val listener: Listener,
 ) : Closeable {
+    var pairingUi: UsbBtPairingAgent.PairingUiCallback? = null
+
     interface Listener {
         fun onIncomingStream(address: String, stream: BlockingDuplexByteStream): Boolean
         fun onFailure(message: String)
@@ -219,7 +221,7 @@ class UsbBtBluetoothAdapter(
                 val keys = LinkKeyStore(context, initialized.bdAddr)
                 legacyLinkKeyStatus = keys.restoreLegacy(legacyPhoneRecord)
                 linkKeys = keys
-                pairing = UsbBtPairingAgent(transport, keys, null, context).also { it.start() }
+                pairing = UsbBtPairingAgent(transport, keys, pairingUi, context).also { it.start() }
                 eventPump = pump("UsbBtControllerEvents") { processEvent(transport, transport.pollEvent(100)) }
                 aclPump = pump("UsbBtControllerAcl") {
                     for (packet in transport.pollAclPackets(100)) {
@@ -661,6 +663,7 @@ class UsbBtBluetoothAdapter(
                     }
                     removed?.let {
                         it.disconnectionReason = disconnected.reason
+                        listener.onSecurityResult("link_closed", disconnected.reason, event.code, "disconnected")
                         // Remote user, low resources, power off, or link supervision timeout.
                         val fromPeer = disconnected.reason in 0x13..0x15 || disconnected.reason == 0x08
                         releaseLink(it, false, fromPeer)

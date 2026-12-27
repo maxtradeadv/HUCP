@@ -6,8 +6,8 @@
 
 Aplikasi diagnostik USB Bluetooth untuk Android 5.0 ke atas, disetel untuk installer HU lama: compile SDK 33, min SDK 21, target SDK 28, bytecode Java 8, dan tanda tangan APK v1 saja. Belum diuji di HU fisik. Uji pertama tanpa firmware sementara. Tidak menyediakan pairing atau layanan CarPlay.
 
-## DiPlay Wireless • Uji HU Indonesia
+## DiPlay Wireless HU • Pemasangan Bluetooth
 
-[APK diagnostik](DiPlay-API17/legacy-wireless/DiPlay-HU-ID.apk) · [Panduan dan kode uji](DiPlay-API17/legacy-wireless/hu-id/) · [Sumber API17](DiPlay-API17/)
+[APK pairing CM390](DiPlay-API17/legacy-wireless/DiPlay-HU-ID.apk) · [Panduan dan kode](DiPlay-API17/legacy-wireless/hu-id/) · [Sumber API17](DiPlay-API17/)
 
-Sumber publik [hange3514/DiPlay-API17](https://github.com/hange3514/DiPlay-API17/tree/wireless-v0.1.148) versi wireless-v0.1.148. Pengujian mencakup visibilitas CM390 dan grup Wi-Fi Direct. Pairing dan proyeksi belum tersedia.
+Sumber publik [hange3514/DiPlay-API17](https://github.com/hange3514/DiPlay-API17/tree/wireless-v0.1.148) versi wireless-v0.1.148. Versi id.3 memakai modul pairing Bluetooth DiPlay, konfirmasi kode, penyimpanan pasangan dan penerimaan RFCOMM. Sesi iAP2 dan proyeksi CarPlay belum terintegrasi.
