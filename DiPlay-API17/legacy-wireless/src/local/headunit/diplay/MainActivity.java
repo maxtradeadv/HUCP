@@ -312,7 +312,9 @@ public class MainActivity extends Activity {
    return;
   }
   final long deadline = SystemClock.elapsedRealtime() + 28_000L;
-  activity.uiHandler.post(() -> activity.showWirelessPairing(attempt, code, deadline, answer));
+  activity.uiHandler.post(new Runnable() {
+   @Override public void run() { activity.showWirelessPairing(attempt, code, deadline, answer); }
+  });
  }
 
  private boolean canConfirmPairing(String attempt, long deadline) {
@@ -332,18 +334,24 @@ public class MainActivity extends Activity {
   AlertDialog prompt = new AlertDialog.Builder(this)
       .setTitle("Cocokkan kode dengan iPhone")
       .setMessage(String.format(Locale.US, "%06d", code))
-      .setPositiveButton("Kode sama", (dialog, which) -> {
-       if (answered.compareAndSet(false, true)) answer.invoke(canConfirmPairing(attempt, deadline));
+      .setPositiveButton("Kode sama", new DialogInterface.OnClickListener() {
+       @Override public void onClick(DialogInterface dialog, int which) {
+        if (answered.compareAndSet(false, true)) answer.invoke(canConfirmPairing(attempt, deadline));
+       }
       })
       .setNegativeButton("Tolak", null).create();
-  prompt.setOnDismissListener(dialog -> {
-   if (answered.compareAndSet(false, true)) answer.invoke(false);
-   if (wirelessPairingDialog == prompt) wirelessPairingDialog = null;
+  prompt.setOnDismissListener(new DialogInterface.OnDismissListener() {
+   @Override public void onDismiss(DialogInterface dialog) {
+    if (answered.compareAndSet(false, true)) answer.invoke(false);
+    if (wirelessPairingDialog == prompt) wirelessPairingDialog = null;
+   }
   });
   wirelessPairingDialog = prompt;
   prompt.show();
-  uiHandler.postDelayed(() -> {
-   if (wirelessPairingDialog == prompt) prompt.dismiss();
+  uiHandler.postDelayed(new Runnable() {
+   @Override public void run() {
+    if (wirelessPairingDialog == prompt) prompt.dismiss();
+   }
   }, Math.max(0L, deadline - SystemClock.elapsedRealtime()));
  }
 
@@ -358,40 +366,58 @@ public class MainActivity extends Activity {
   }
   String[] modes = {"Hotspot HU", "Otomatis • utamakan Wi-Fi Direct"};
   new AlertDialog.Builder(this).setTitle("Mode jaringan")
-      .setSingleChoiceItems(modes, preferredHotspot() ? 0 : 1, (dialog, choice) -> {
-       boolean hotspot = choice == 0;
-       getSharedPreferences("hybrid_settings", MODE_PRIVATE).edit().putBoolean(PREF_HU_HOTSPOT, hotspot).apply();
-       setForceSoftAp(hotspot);
-       showOperation(hotspot ? "Aktifkan hotspot HU dan sambungkan iPhone ke jaringan itu."
-                            : "DiPlay akan mengutamakan Wi-Fi Direct.");
-       dialog.dismiss();
+      .setSingleChoiceItems(modes, preferredHotspot() ? 0 : 1, new DialogInterface.OnClickListener() {
+       @Override public void onClick(DialogInterface dialog, int choice) {
+        boolean hotspot = choice == 0;
+        getSharedPreferences("hybrid_settings", MODE_PRIVATE).edit().putBoolean(PREF_HU_HOTSPOT, hotspot).apply();
+        setForceSoftAp(hotspot);
+        showOperation(hotspot ? "Aktifkan hotspot HU dan sambungkan iPhone ke jaringan itu."
+                             : "DiPlay akan mengutamakan Wi-Fi Direct.");
+        dialog.dismiss();
+       }
       })
       .setNegativeButton("Tutup", null).show();
  }
 
  private void showHuDiagnostics() {
-  worker.execute(() -> {
-   try {
-    String report = HuConnectionReport.collect(getApplicationContext());
-    runOnUiThread(() -> {
-     if (closed || isFinishing()) return;
-     TextView text = new TextView(this);
-     text.setText(report);
-     text.setTextIsSelectable(true);
-     text.setPadding(dp(20), dp(12), dp(20), dp(12));
-     ScrollView view = new ScrollView(this);
-     view.addView(text);
-     AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Diagnostik koneksi")
-         .setView(view).setNegativeButton("Tutup", null)
-         .setNeutralButton("Salin", (d, which) -> copyHuReport(report));
-     if (Build.VERSION.SDK_INT >= 19) {
-      dialog.setPositiveButton("Simpan log", (d, which) -> exportHuReport(report));
-     }
-     dialog.show();
-    });
-   } catch (Exception error) {
-    runOnUiThread(() -> showOperation("Gagal membaca log koneksi."));
+  worker.execute(new Runnable() {
+   @Override public void run() {
+    try {
+     final String report = HuConnectionReport.collect(getApplicationContext());
+     runOnUiThread(new Runnable() {
+      @Override public void run() { displayHuDiagnostics(report); }
+     });
+    } catch (Exception error) {
+     postHuStatus("Gagal membaca log koneksi.");
+    }
    }
+  });
+ }
+
+ private void displayHuDiagnostics(final String report) {
+  if (closed || isFinishing()) return;
+  TextView text = new TextView(this);
+  text.setText(report);
+  text.setTextIsSelectable(true);
+  text.setPadding(dp(20), dp(12), dp(20), dp(12));
+  ScrollView view = new ScrollView(this);
+  view.addView(text);
+  AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Diagnostik koneksi")
+      .setView(view).setNegativeButton("Tutup", null)
+      .setNeutralButton("Salin", new DialogInterface.OnClickListener() {
+       @Override public void onClick(DialogInterface d, int which) { copyHuReport(report); }
+      });
+  if (Build.VERSION.SDK_INT >= 19) {
+   dialog.setPositiveButton("Simpan log", new DialogInterface.OnClickListener() {
+    @Override public void onClick(DialogInterface d, int which) { exportHuReport(report); }
+   });
+  }
+  dialog.show();
+ }
+
+ private void postHuStatus(final String message) {
+  runOnUiThread(new Runnable() {
+   @Override public void run() { showOperation(message); }
   });
  }
 
@@ -409,7 +435,7 @@ public class MainActivity extends Activity {
  private void exportHuReport(String report) {
   pendingHuReport = report;
   try {
-   Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+   Intent save = new Intent("android.intent.action.CREATE_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE)
        .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "DiPlay-HU.txt");
    startActivityForResult(save, SAVE_HU_DIAGNOSTICS);
   } catch (ActivityNotFoundException missing) {
@@ -1669,17 +1695,23 @@ public class MainActivity extends Activity {
   final String report = pendingHuReport;
   pendingHuReport = null;
   if (code != RESULT_OK || data == null || data.getData() == null || report == null) return;
-  worker.execute(() -> {
-   String message;
-   try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-    if (out == null) throw new IOException("Dokumen tidak tersedia");
-    out.write(report.getBytes("UTF-8"));
-    message = "Log koneksi tersimpan.";
-   } catch (Exception error) {
-    message = "Gagal menyimpan log koneksi.";
+  worker.execute(new Runnable() {
+   @Override public void run() {
+    String message;
+    try {
+     OutputStream out = getContentResolver().openOutputStream(data.getData());
+     if (out == null) throw new IOException("Dokumen tidak tersedia");
+     try {
+      out.write(report.getBytes("UTF-8"));
+     } finally {
+      out.close();
+     }
+     message = "Log koneksi tersimpan.";
+    } catch (Exception error) {
+     message = "Gagal menyimpan log koneksi.";
+    }
+    postHuStatus(message);
    }
-   final String result = message;
-   runOnUiThread(() -> showOperation(result));
   });
  }
  static JSONArray snapshot(Context c)throws Exception{return DiagnosticLog.snapshot(c);}
