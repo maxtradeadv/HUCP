@@ -1,0 +1,8 @@
+/build/
+/dist/
+/assets/offline-mfi/
+__pycache__/
+*.jks
+*.keystore
+/assets/server.txt
+/assets/token.txt
