@@ -174,13 +174,18 @@ object HybridNetwork {
         val setup = readWifiSetup(context, config)
         val candidates = readApCandidates()
         val network = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val active = (network?.let { tetherNames(it, "getTetheredIfaces") } ?: stickyTetherNames(context, "activeArray")).toSet()
+        // Some legacy Android builds return an empty array while the sticky tether
+        // broadcast still carries the active Wi-Fi interface.
+        val active = network?.let { tetherNames(it, "getTetheredIfaces") }.orEmpty()
+            .ifEmpty { stickyTetherNames(context, "activeArray") }.toSet()
         val patterns = network?.let { tetherNames(it, "getTetherableWifiRegexs") }.orEmpty()
             .filter { it.length in 1..96 }
             .mapNotNull { runCatching { Regex(it) }.getOrNull() }
         val expectedGateway = if (Build.VERSION.SDK_INT == 17 && "freescale".equals(Build.MANUFACTURER, true) &&
             "mx9a0".equals(Build.MODEL, true)) MX9A0_AP_GATEWAY else null
+        val ac8227 = Build.VERSION.SDK_INT == 23 && "ac8227l".equals(Build.HARDWARE, true)
         val chosen = selectApBinding(candidates, active, patterns, expectedGateway)
+            ?: (if (ac8227 && active.isEmpty()) legacyHuGateway(candidates) else null)
             ?: throw IllegalStateException("Head unit hotspot has no verified Wi-Fi interface and IPv4 gateway")
         val local = chosen.candidate
         val iface = runCatching { NetworkInterface.getByName(local.interfaceName) }.getOrNull()
@@ -328,6 +333,14 @@ object HybridNetwork {
                     }
                 }.getOrDefault(emptyList())
             }
+
+    /** Only accept the Android 6 SoftAP gateway on one Wi-Fi interface. The caller
+     * verifies that the AP is enabled before and after selecting the binding. */
+    internal fun legacyHuGateway(candidates: List<ApCandidate>): ApBinding? =
+        candidates.distinct().singleOrNull {
+            wifiInterfaceName.matches(it.interfaceName.lowercase(Locale.US)) &&
+                it.prefixLength == 24 && it.ipv4.hostAddress == "192.168.43.1"
+        }?.let { ApBinding(it, "ac8227l_gateway") }
 
     internal fun selectApBinding(
         candidates: List<ApCandidate>,

@@ -22,6 +22,22 @@ class LinkKeyStore(private val appContext: Context, private val controllerAddres
         private const val PREFS = "usbbt_linkkeys"
         private const val KEY_PREFIX = "lk_"
         private const val LEGACY_RESOLVED_PREFIX = "legacy_btstack_resolved_"
+
+        /** Only the local UI sees masked peer labels. Never return key material. */
+        @JvmStatic fun savedPairs(context: Context): List<SavedPair> =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.sorted().mapNotNull(::parsePair)
+
+        internal fun parsePair(name: String): SavedPair? {
+            if (!name.startsWith(KEY_PREFIX)) return null
+            val parts = name.removePrefix(KEY_PREFIX).split('_')
+            if (parts.size != 2 || !parts.all(WirelessPhoneReconnect::isBluetoothAddress)) return null
+            return SavedPair(parts[0], parts[1])
+        }
+    }
+
+    class SavedPair(private val controller: String, private val phone: String) {
+        fun label() = "iPhone • ${phone.takeLast(5)}   /   USB • ${controller.takeLast(5)}"
+        fun forget(context: Context) = LinkKeyStore(context, controller).forget(phone)
     }
 
     private val keyPrefix = KEY_PREFIX + controllerAddress.uppercase(Locale.US) + "_"
@@ -75,7 +91,9 @@ class LinkKeyStore(private val appContext: Context, private val controllerAddres
 
     /** Forget the link key for [bdAddr]. */
     fun forget(bdAddr: String) {
-        prefs.edit().remove(keyPrefix + bdAddr.uppercase(Locale.US)).apply()
+        val name = keyPrefix + bdAddr.uppercase(Locale.US)
+        // A manually forgotten key must not be restored from the legacy BTstack journal.
+        prefs.edit().remove(name).putBoolean(LEGACY_RESOLVED_PREFIX + name, true).apply()
     }
 
     /** All stored peer addresses. */

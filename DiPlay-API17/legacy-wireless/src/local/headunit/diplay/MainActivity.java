@@ -2,6 +2,7 @@ package local.headunit.diplay;
 import android.app.*;import android.os.*;import android.content.*;import android.hardware.usb.*;import android.view.*;import android.widget.*;
 import android.graphics.drawable.*;
 import com.shilapi.xcertplay.airplay.CarPlayMediaButton;
+import com.shilapi.xcertplay.usbbt.LinkKeyStore;
 import java.io.*;import java.net.*;import java.util.*;import java.util.concurrent.*;import org.json.*;
 
 /** API17 external USB Bluetooth plus Wi-Fi CarPlay connection panel. */
@@ -38,10 +39,10 @@ public class MainActivity extends Activity {
  private boolean leftForHotspotSettings, disableHotspotForWifiDirect, forceSoftAp;
  private AlertDialog hotspotPrompt;
  private Button hotspotSettingsButton;
- private static final String FRAME_RATE_ACTION = "画面帧率";
+ private static final String FRAME_RATE_ACTION = "Laju bingkai";
  private Button frameRateButton;
  private AlertDialog frameRateDialog, callPlaybackDialog;
- private static final String CALL_VOLUME_ACTION = "通话音量补偿";
+ private static final String CALL_VOLUME_ACTION = "Volume telepon";
  private Button callPlaybackButton;
  private final VideoCalibrationPanel videoCalibration = new VideoCalibrationPanel(this);
  private ProjectionTouchInput projectionTouch;
@@ -116,31 +117,31 @@ public class MainActivity extends Activity {
  private void buildMainContent(){  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(22),dp(22),dp(22),dp(18));root.setBackgroundDrawable(panelBackground());
   LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setOrientation(0);
   ImageView logo=new ImageView(this);logo.setImageBitmap(startupSplash.logoBitmap());logo.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams logoLp=new LinearLayout.LayoutParams(dp(50),dp(50));logoLp.rightMargin=dp(13);header.addView(logo,logoLp);
-  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);TextView title=new TextView(this);title.setText("DiPlay");title.setTextSize(25);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));title.setTextColor(0xfff2f7fc);brand.addView(title);TextView subtitle=new TextView(this);subtitle.setText("CM390 / CM591 \u84dd\u7259 + \u8f66\u673a Wi-Fi \u65e0\u7ebf CarPlay");subtitle.setTextSize(12);subtitle.setTextColor(0xff91a7bb);brand.addView(subtitle);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-  TextView versionBadge=new TextView(this);String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}int versionSeparator=version.indexOf('-');versionBadge.setText(versionSeparator>0?version.substring(0,versionSeparator):version);versionBadge.setTextSize(10);versionBadge.setTextColor(0xff9ecfe0);versionBadge.setPadding(dp(9),dp(6),dp(9),dp(6));GradientDrawable badge=new GradientDrawable();badge.setColor(0xff132638);badge.setCornerRadius(dp(20));badge.setStroke(dp(1),0xff284457);versionBadge.setBackgroundDrawable(badge);header.addView(versionBadge);root.addView(header);
-  TextView section=new TextView(this);section.setText("\u8fde\u63a5\u72b6\u6001");section.setTextSize(12);section.setTextColor(0xff7e9ab0);section.setPadding(0,dp(25),0,dp(8));root.addView(section);
+  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);TextView title=new TextView(this);title.setText("DiPlay");title.setTextSize(25);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));title.setTextColor(0xfff2f7fc);brand.addView(title);TextView subtitle=new TextView(this);subtitle.setText("CarPlay nirkabel • Bluetooth USB + Wi-Fi HU");subtitle.setTextSize(12);subtitle.setTextColor(0xff91a7bb);brand.addView(subtitle);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+  TextView versionBadge=new TextView(this);String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}versionBadge.setText(version);versionBadge.setTextSize(10);versionBadge.setTextColor(0xff9ecfe0);versionBadge.setPadding(dp(9),dp(6),dp(9),dp(6));GradientDrawable badge=new GradientDrawable();badge.setColor(0xff132638);badge.setCornerRadius(dp(20));badge.setStroke(dp(1),0xff284457);versionBadge.setBackgroundDrawable(badge);header.addView(versionBadge);root.addView(header);
+  TextView section=new TextView(this);section.setText("Status koneksi");section.setTextSize(12);section.setTextColor(0xff7e9ab0);section.setPadding(0,dp(25),0,dp(8));root.addView(section);
   LinearLayout statusCard=new LinearLayout(this);statusCard.setOrientation(1);statusCard.setPadding(dp(16),dp(15),dp(16),dp(15));GradientDrawable cardBg=new GradientDrawable();cardBg.setColor(0xff111e2d);cardBg.setCornerRadius(dp(16));cardBg.setStroke(dp(1),0xff263c50);statusCard.setBackgroundDrawable(cardBg);
   LinearLayout statusLine=new LinearLayout(this);statusLine.setGravity(Gravity.CENTER_VERTICAL);View statusDot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setColor(0xff38c7df);dotBg.setShape(GradientDrawable.OVAL);statusDot.setBackgroundDrawable(dotBg);LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(9),dp(9));dotLp.rightMargin=dp(10);statusLine.addView(statusDot,dotLp);
-  status=new TextView(this);status.setTextSize(16);status.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));status.setTextColor(0xffe6f0f8);status.setText("\u7b49\u5f85 iPhone");statusLine.addView(status);statusCard.addView(statusLine);
+  status=new TextView(this);status.setTextSize(16);status.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));status.setTextColor(0xffe6f0f8);status.setText("Menunggu iPhone");statusLine.addView(status);statusCard.addView(statusLine);
   boolean wifiDirect = prefersWifiDirect();
-  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"投屏优先使用车机 Wi-Fi Direct。":"通过 CM390 或 CM591 连接 iPhone，投屏使用车载热点。");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
-   button(root,"Hubungkan",new Runnable(){public void run(){requestManualConnection();}});
-  button(root,"Putuskan",new Runnable(){public void run(){stopConnection();}});
+  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"Mode otomatis mengutamakan Wi-Fi Direct.":"Sambungkan iPhone ke hotspot HU lalu tekan Hubungkan.");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
+   button(root,PanelAction.CONNECT,"Hubungkan",new Runnable(){public void run(){requestManualConnection();}});
+  button(root,PanelAction.STOP,"Putuskan",new Runnable(){public void run(){stopConnection();}});
   hotspotSettingsButton=button(root,"Hotspot HU",new Runnable(){public void run(){showHotspotPassphraseDialog();}});
   hotspotSettingsButton.setVisibility(wifiDirect ? View.GONE : View.VISIBLE);
-  button(root,"在线更新",new Runnable(){public void run(){CompatibilityTools.checkForUpdate(MainActivity.this);}});
+  button(root,"Pasangkan ulang",new Runnable(){public void run(){showSavedPairs();}});
   button(root,"Mode jaringan",new Runnable(){public void run(){showNetworkMode();}});
-  button(root,"Diagnostik koneksi",new Runnable(){public void run(){showHuDiagnostics();}});
-  button(root,"提交日志",new Runnable(){public void run(){CompatibilityTools.open(MainActivity.this);}});
+  button(root,PanelAction.REPORT,"Diagnostik koneksi",new Runnable(){public void run(){showHuDiagnostics();}});
+  button(root,"Identitas MFi",new Runnable(){public void run(){showAccessoryIdentity();}});
   frameRateButton=button(root,FRAME_RATE_ACTION,new Runnable(){public void run(){showFrameRateDialog();}});
   callPlaybackButton=button(root,CALL_VOLUME_ACTION,new Runnable(){public void run(){showCallPlaybackDialog();}});
   updateFrameRateButton();
   updateCallPlaybackButton();
-  TextView footer=new TextView(this);footer.setText("\u6295\u5c4f\u65f6\u6309\u8fd4\u56de\u952e\u6253\u5f00\u63a7\u5236\u9762\u677f");footer.setTextSize(11);footer.setTextColor(0xff71869b);footer.setPadding(0,dp(18),0,dp(4));root.addView(footer);
+  TextView footer=new TextView(this);footer.setText("Tekan Kembali saat menghubungkan untuk membuka panel ini.");footer.setTextSize(11);footer.setTextColor(0xff71869b);footer.setPadding(0,dp(18),0,dp(4));root.addView(footer);
   ProjectionConfig activeProjection=WiredService.currentProjectionConfig();
   preview=new ProjectionSurface(this,activeProjection==null?ProjectionConfig.detect(this):activeProjection);
   controls=new ScrollView(this);controls.setFillViewport(true);controls.setClipToPadding(false);controls.addView(root);FrameLayout outer=new FrameLayout(this);outer.setBackgroundColor(0xff050a12);outer.addView(preview,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));videoBlank=new View(this);videoBlank.setBackgroundColor(0xff050a12);videoBlank.setClickable(false);outer.addView(videoBlank,new FrameLayout.LayoutParams(-1,-1));connectionProgress=new ConnectionProgressView(this);connectionProgress.setVisibility(View.GONE);outer.addView(connectionProgress,new FrameLayout.LayoutParams(-1,-1));
-  controls.setBackgroundDrawable(panelBackground());int screenWidth=getResources().getDisplayMetrics().widthPixels;int panelWidth=Math.max(dp(1),Math.min(screenWidth,Math.min(dp(420),Math.max(dp(320),screenWidth*44/100))));outer.addView(controls,new FrameLayout.LayoutParams(panelWidth,-1,Gravity.LEFT));ViewGroup splashParent=(ViewGroup)startupSplash.getParent();if(splashParent!=null)splashParent.removeView(startupSplash);outer.addView(startupSplash,new FrameLayout.LayoutParams(-1,-1));setContentView(outer);recordStartup("content_attached");
+  controls.setBackgroundDrawable(panelBackground());int screenWidth=getResources().getDisplayMetrics().widthPixels;int panelWidth=Math.max(dp(1),Math.min(screenWidth,Math.min(dp(540),Math.max(dp(400),screenWidth*56/100))));outer.addView(controls,new FrameLayout.LayoutParams(panelWidth,-1,Gravity.LEFT));ViewGroup splashParent=(ViewGroup)startupSplash.getParent();if(splashParent!=null)splashParent.removeView(startupSplash);outer.addView(startupSplash,new FrameLayout.LayoutParams(-1,-1));setContentView(outer);recordStartup("content_attached");
   videoCalibration.attach(outer);
   outer.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
    public boolean onPreDraw(){
@@ -379,6 +380,92 @@ public class MainActivity extends Activity {
       .setNegativeButton("Tutup", null).show();
  }
 
+ private void showSavedPairs() {
+  if (interactionBusy() || WiredService.isBusy()) {
+   showOperation("Tunggu sampai koneksi berhenti sebelum memasangkan ulang.");
+   return;
+  }
+  final List<LinkKeyStore.SavedPair> pairs = LinkKeyStore.savedPairs(this);
+  if (pairs.isEmpty()) {
+   new AlertDialog.Builder(this).setTitle("Belum ada pasangan di aplikasi ini")
+       .setMessage("Jika pernah terhubung, lupakan DiPlay-HU di menu Bluetooth dan CarPlay pada iPhone. Setelah itu tekan Hubungkan dan pilih DiPlay-HU di CarPlay.")
+       .setPositiveButton("Tutup", null).show();
+   return;
+  }
+  String[] labels = new String[pairs.size()];
+  for (int i = 0; i < labels.length; i++) labels[i] = pairs.get(i).label();
+  new AlertDialog.Builder(this).setTitle("Pilih pasangan Bluetooth")
+      .setItems(labels, new DialogInterface.OnClickListener() {
+       public void onClick(DialogInterface dialog, int which) { confirmForget(pairs.get(which)); }
+      })
+      .setNegativeButton("Batal", null).show();
+ }
+
+ private void confirmForget(final LinkKeyStore.SavedPair pair) {
+  new AlertDialog.Builder(this).setTitle("Lupakan pasangan ini?")
+      .setMessage(pair.label() + "\n\nHanya pasangan Bluetooth ini yang dihapus dari DiPlay. Lupakan juga DiPlay-HU di Bluetooth dan CarPlay iPhone.")
+      .setPositiveButton("Lupakan", new DialogInterface.OnClickListener() {
+       public void onClick(DialogInterface dialog, int which) {
+       if (interactionBusy() || WiredService.isBusy()) {
+        showOperation("Putuskan koneksi terlebih dahulu.");
+        return;
+       }
+       pair.forget(MainActivity.this);
+       showOperation("Pasangan dihapus. Lupakan DiPlay-HU di iPhone lalu tekan Hubungkan.");
+       }
+      }).setNegativeButton("Batal", null).show();
+ }
+
+ private void showAccessoryIdentity() {
+  if (interactionBusy() || WiredService.isBusy()) {
+   showOperation("Putuskan koneksi sebelum mengatur identitas aksesori.");
+   return;
+  }
+  boolean selected = VerifiedMfiCache.selected(this);
+  AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Identitas aksesori MFi")
+      .setMessage((selected ? "Identitas sistem sudah dipilih." : "Belum ada identitas sistem yang dipilih.")
+       + "\n\nCM390 menyediakan Bluetooth. Untuk proyeksi CarPlay, pilih hanya sertifikat aksesori MFi berizin yang sudah disediakan di penyimpanan kredensial Android HU. Aplikasi tidak menyalin kunci pribadi.")
+      .setNegativeButton("Tutup", null)
+      .setPositiveButton("Pilih sertifikat", new DialogInterface.OnClickListener() {
+       public void onClick(DialogInterface dialog, int which) { chooseAccessoryIdentity(); }
+      });
+  if (selected) dialog.setNeutralButton("Lepas pilihan", new DialogInterface.OnClickListener() {
+   public void onClick(DialogInterface dialog, int which) {
+    if (interactionBusy() || WiredService.isBusy()) return;
+    VerifiedMfiCache.clearSelection(MainActivity.this);
+    showOperation("Pilihan dilepas. Sertifikat tetap di Android.");
+   }
+  });
+  dialog.show();
+ }
+
+ private void chooseAccessoryIdentity() {
+  if (interactionBusy() || WiredService.isBusy()) return;
+  try {
+   android.security.KeyChain.choosePrivateKeyAlias(this, new android.security.KeyChainAliasCallback() {
+    public void alias(final String alias) {
+     runOnUiThread(new Runnable() {
+      public void run() {
+       if (closed || isFinishing() || alias == null || interactionBusy() || WiredService.isBusy()) return;
+       task("accessory", new Work() {
+        public String run() {
+         try {
+          VerifiedMfiCache.select(getApplicationContext(), alias);
+          return "Identitas dipilih. iPhone akan memverifikasinya saat tersambung.";
+         } catch (Exception invalid) {
+          return "Identitas tidak dapat dipakai. Periksa sertifikat aksesori dan izin di HU.";
+         }
+        }
+       });
+      }
+     });
+    }
+   }, new String[]{"EC"}, null, null, -1, null);
+  } catch (RuntimeException unavailable) {
+   showOperation("Pemilih kredensial Android tidak tersedia di HU ini.");
+  }
+ }
+
  private void showHuDiagnostics() {
   worker.execute(new Runnable() {
    @Override public void run() {
@@ -459,7 +546,7 @@ public class MainActivity extends Activity {
  private void showHotspotPassphraseDialog() {
   if (busy || maintenance || closed) return;
   if (connecting || connectPending || permissionPending || WiredService.isBusy()) {
-   showOperation("停止当前连接后，可调整车载热点设置。");
+   showOperation("Putuskan koneksi sebelum mengubah pengaturan hotspot HU.");
    return;
   }
   if (!LegacyCarHotspot.isSupported(this)) {
@@ -470,17 +557,17 @@ public class MainActivity extends Activity {
   options.setOrientation(LinearLayout.VERTICAL);
   options.setPadding(dp(20), 0, dp(20), 0);
   CheckBox autoStart = new CheckBox(this);
-  autoStart.setText("连接时自动开启热点");
+  autoStart.setText("Aktifkan hotspot otomatis saat menghubungkan");
   autoStart.setChecked(LegacyCarHotspot.isAutoStartEnabled(this));
   autoStart.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
    public void onCheckedChanged(CompoundButton button, boolean checked) {
     LegacyCarHotspot.setAutoStartEnabled(MainActivity.this, checked);
-    showOperation(checked ? "下次连接将自动开启车载热点。" : "请在连接前手动开启车载热点。");
+    showOperation(checked ? "Hotspot HU akan aktif otomatis pada koneksi berikutnya." : "Aktifkan hotspot HU sebelum menghubungkan.");
    }
   });
   options.addView(autoStart);
   CheckBox mobileDataOff = new CheckBox(this);
-  mobileDataOff.setText("连接前关闭车机移动数据");
+  mobileDataOff.setText("Matikan data seluler HU sebelum menghubungkan");
   mobileDataOff.setChecked(LegacyCarHotspot.isMobileDataIsolationEnabled(this));
   mobileDataOff.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
    public void onCheckedChanged(CompoundButton button, boolean checked) {
@@ -489,17 +576,17 @@ public class MainActivity extends Activity {
   });
   options.addView(mobileDataOff);
   Button mobileDataSettings = new Button(this);
-  mobileDataSettings.setText("车机移动数据设置");
+  mobileDataSettings.setText("Pengaturan data seluler HU");
   options.addView(mobileDataSettings);
   final AlertDialog hotspotSettings = new AlertDialog.Builder(this)
-      .setTitle("车载 Wi-Fi 设置")
-      .setMessage("关闭车机移动数据可排查热点掉线，也会影响车机联网。测试后可在移动数据设置中恢复。")
+      .setTitle("Pengaturan Wi-Fi HU")
+      .setMessage("Jika hotspot sering terputus, coba matikan data seluler HU. HU akan kehilangan akses internet seluler. Aktifkan lagi setelah pengujian.")
       .setView(options)
-      .setPositiveButton("完成", null)
-      .setNeutralButton("查看口令设置", new DialogInterface.OnClickListener() {
+      .setPositiveButton("Selesai", null)
+      .setNeutralButton("Kata sandi", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface ignored, int which) { checkWifiSetup(WifiPurpose.SETTINGS); }
       })
-      .setNegativeButton("系统热点设置", new DialogInterface.OnClickListener() {
+      .setNegativeButton("Atur hotspot", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface ignored, int which) { openSystemHotspotSettings(); }
       }).show();
   mobileDataSettings.setOnClickListener(new View.OnClickListener() {
@@ -513,10 +600,10 @@ public class MainActivity extends Activity {
  private void openVehicleMobileDataSettings() {
   if (closed || busy || maintenance) return;
   if (connecting || connectPending || permissionPending || WiredService.isBusy()) {
-   showOperation("停止当前连接后，可调整车机移动数据。");
+   showOperation("Putuskan koneksi sebelum mengatur data seluler HU.");
    return;
   }
-  showOperation("测试热点稳定性时可关闭车机移动数据，iPhone 蜂窝网络保持开启。需要车机独立联网时，从此处恢复。");
+  showOperation("Untuk mengecek kestabilan hotspot, matikan data seluler HU dan biarkan data seluler iPhone aktif. Aktifkan lagi di sini jika HU memerlukan internet.");
   try {
    startActivity(new Intent(Intent.ACTION_MAIN)
        .setClassName("com.android.settings", "com.android.settings.Settings$DataUsageSummaryActivity"));
@@ -524,7 +611,7 @@ public class MainActivity extends Activity {
    try {
     startActivity(new Intent(android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS));
    } catch (android.content.ActivityNotFoundException | SecurityException noMobileSettings) {
-    showOperation("请在车机系统设置的「流量使用情况」或「移动网络」中调整移动数据。");
+    showOperation("Atur data seluler di menu Penggunaan data atau Jaringan seluler pada HU.");
    }
   }
  }
@@ -535,7 +622,7 @@ public class MainActivity extends Activity {
   final boolean connectAfter = purpose.connecting();
   if (busy || maintenance || closed) return;
   if (!connectAfter && (connectPending || permissionPending)) {
-   showOperation("正在准备连接。停止后可修改车载热点口令。");
+   showOperation("DiPlay sedang menyiapkan koneksi. Tekan Putuskan untuk mengubah kata sandi hotspot HU.");
    return;
   }
   if (connectAfter) {
@@ -555,7 +642,7 @@ public class MainActivity extends Activity {
   }
   final int request = ++wifiSetupRequest;
   busy = true;
-  showOperation("正在检查车机系统热点…");
+  showOperation("Memeriksa hotspot HU…");
   try {
    worker.execute(new Runnable() { public void run() {
     HybridWifiSetup found = null;
@@ -580,11 +667,15 @@ public class MainActivity extends Activity {
     } while (!closed);
     final HybridWifiSetup setup = found;
     final String reason = failureReason;
+    if (setup == null) {
+     try { record(MainActivity.this,"HU_WIFI_SETUP",new JSONObject().put("reason",reason)); }
+     catch (Exception ignored) { }
+    }
     runOnUiThread(new Runnable() { public void run() {
      busy = false;
      if (closed || isFinishing() || request != wifiSetupRequest || connecting) return;
      if (setup == null && afterOpeningSettings && "ap_not_enabled".equals(reason)) {
-      showOperation("车载热点未开启。开启后可点击「连接」。");
+      showOperation("Hotspot HU belum aktif. Aktifkan hotspot lalu tekan Hubungkan.");
      } else if (setup == null) {
       showHotspotNotReady(reason, connectAfter ? purpose : null);
      } else if (resumed && (!afterOpeningSettings || hasWindowFocus())) {
@@ -598,20 +689,20 @@ public class MainActivity extends Activity {
    }});
   } catch (RejectedExecutionException rejected) {
    busy = false;
-   showOperation("暂时无法检查车载热点，请重试。");
+   showOperation("Hotspot HU belum bisa diperiksa. Coba lagi.");
   }
  }
 
  private void showHotspotNotReady(String reason, WifiPurpose purpose) {
   String detail;
   if ("ap_security_unsupported".equals(reason)) {
-   detail = "请在系统热点设置中选择 WPA2-PSK 加密，保存后重试。";
+   detail = "Pilih WPA2-PSK di pengaturan hotspot HU, simpan lalu coba lagi.";
   } else if ("ap_ssid_invalid".equals(reason)) {
-   detail = "请在系统热点设置中填写有效的热点名称（最多 32 个 UTF-8 字节），保存后重试。";
+   detail = "Masukkan nama hotspot yang valid dengan panjang maksimal 32 byte UTF-8, simpan lalu coba lagi.";
   } else if ("ap_not_enabled".equals(reason)) {
-   detail = "请在车机系统设置中开启便携式 Wi-Fi 热点。";
+   detail = "Aktifkan hotspot Wi-Fi di pengaturan HU.";
   } else {
-   detail = "暂时读不到系统热点配置。请检查车载热点设置，保存后重试。";
+   detail = "DiPlay belum bisa membaca konfigurasi hotspot. Periksa pengaturan hotspot HU, simpan lalu coba lagi.";
   }
   queueHotspotPrompt(detail, purpose, false);
  }
@@ -646,15 +737,15 @@ public class MainActivity extends Activity {
   final WifiPurpose purpose = hotspotPromptPurpose;
   final boolean disableHotspot = disableHotspotForWifiDirect;
   final AlertDialog dialog = new AlertDialog.Builder(this)
-      .setTitle(disableHotspot ? "关闭系统热点" : "车载热点未就绪")
-      .setMessage(pendingHotspotPrompt + (purpose == null ? "" : "\n调整热点后返回 DiPlay，将继续连接。"))
-      .setPositiveButton("打开热点设置", new DialogInterface.OnClickListener() {
+      .setTitle(disableHotspot ? "Matikan hotspot HU" : "Hotspot HU belum siap")
+      .setMessage(pendingHotspotPrompt + (purpose == null ? "" : "\nKembali ke DiPlay setelah mengatur hotspot untuk melanjutkan koneksi."))
+      .setPositiveButton("Atur hotspot", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface ignored, int which) {
         clearHotspotRecovery();
         openSystemHotspotSettings(purpose, disableHotspot);
        }
       })
-      .setNegativeButton("取消", new DialogInterface.OnClickListener() {
+      .setNegativeButton("Batal", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface ignored, int which) { clearHotspotRecovery(); }
       }).create();
   dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
@@ -683,13 +774,13 @@ public class MainActivity extends Activity {
     startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
    } catch (RuntimeException noSettings) {
     hotspotSettingsReturnPurpose = null;
-    showOperation(disableHotspot ? "请手动关闭车机系统热点。" : "请手动打开车机系统设置里的便携式 Wi-Fi 热点。");
+    showOperation(disableHotspot ? "Matikan hotspot di pengaturan HU." : "Aktifkan hotspot Wi-Fi di pengaturan HU.");
     return;
    }
   }
-  showOperation(disableHotspot ? "关闭车机系统热点后，返回 DiPlay 点「连接」。"
-      : resumePurpose == null ? "开启车载热点后，返回 DiPlay 点「连接」。"
-      : "在系统中打开车载热点后返回 DiPlay，将继续连接。");
+  showOperation(disableHotspot ? "Matikan hotspot HU, kembali ke DiPlay lalu tekan Hubungkan."
+      : resumePurpose == null ? "Aktifkan hotspot HU, kembali ke DiPlay lalu tekan Hubungkan."
+      : "Aktifkan hotspot HU lalu kembali ke DiPlay untuk melanjutkan koneksi.");
  }
 
 
@@ -705,21 +796,21 @@ public class MainActivity extends Activity {
   }
   if (systemProvidesCredential) {
    boolean open = "android_softap_configuration_open".equals(source);
-   String detail = open ? "此热点未设置口令。" : "投屏使用车机系统中保存的热点口令，可在热点设置中修改。";
+   String detail = open ? "Hotspot ini tidak memakai kata sandi." : "DiPlay memakai kata sandi hotspot yang tersimpan di HU. Anda dapat mengubahnya di pengaturan hotspot.";
    AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-       .setTitle(connectAfter ? "检查车载热点" : "当前车载热点")
-       .setMessage("车载热点「" + setup.getSsid() + "」。" + detail
-           + (connectAfter ? "可先在 iPhone 的 Wi-Fi 列表中手动加入这个热点，再重试。" : ""))
-       .setNegativeButton(connectAfter ? "取消" : "关闭", null);
+       .setTitle(connectAfter ? "Periksa hotspot HU" : "Hotspot HU saat ini")
+       .setMessage("Hotspot HU “" + setup.getSsid() + "”. " + detail
+           + (connectAfter ? " Sambungkan iPhone ke hotspot ini melalui menu Wi-Fi lalu coba lagi." : ""))
+       .setNegativeButton(connectAfter ? "Batal" : "Tutup", null);
    DialogInterface.OnClickListener settings = new DialogInterface.OnClickListener() {
     public void onClick(DialogInterface ignored, int which) { openSystemHotspotSettings(); }
    };
    if (connectAfter) {
-    dialog.setPositiveButton("重试", new DialogInterface.OnClickListener() {
+    dialog.setPositiveButton("Coba lagi", new DialogInterface.OnClickListener() {
      public void onClick(DialogInterface ignored, int which) { connectWithWifiSetup(setup, purpose); }
-    }).setNeutralButton("热点设置", settings);
+    }).setNeutralButton("Atur hotspot", settings);
    } else {
-    dialog.setPositiveButton("热点设置", settings);
+    dialog.setPositiveButton("Atur hotspot", settings);
    }
    showOperation(detail);
    dialog.show();
@@ -737,7 +828,7 @@ public class MainActivity extends Activity {
  }
 
  private void wifiSetupChanged(WifiPurpose purpose) {
-  Toast.makeText(this, "车载热点配置已变化，请重新核对。", Toast.LENGTH_SHORT).show();
+  Toast.makeText(this, "Pengaturan hotspot HU berubah. Periksa kembali.", Toast.LENGTH_SHORT).show();
   checkWifiSetup(purpose);
  }
 
@@ -749,10 +840,10 @@ public class MainActivity extends Activity {
   input.setSaveEnabled(false);
   input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
   input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-  input.setHint(haveSaved ? "输入新口令" : "输入车载热点口令");
+  input.setHint(haveSaved ? "Kata sandi baru" : "Kata sandi hotspot HU");
 
   CheckBox reveal = new CheckBox(this);
-  reveal.setText("显示口令");
+  reveal.setText("Tampilkan kata sandi");
   reveal.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
    public void onCheckedChanged(CompoundButton button, boolean checked) {
     input.setTransformationMethod(checked ? null : android.text.method.PasswordTransformationMethod.getInstance());
@@ -766,25 +857,25 @@ public class MainActivity extends Activity {
   inputBox.addView(reveal, new LinearLayout.LayoutParams(-1, -2));
 
   String detail = haveSaved
-      ? "已保存此车载热点的口令。改过热点密码时，请在这里更新。"
-      : "车机系统未提供可用口令。请填写车机系统热点的口令，CarPlay 会把它发给配对的 iPhone。";
+      ? "Kata sandi hotspot ini sudah tersimpan. Perbarui di sini jika kata sandi berubah."
+      : "HU tidak menyediakan kata sandi. Masukkan kata sandi hotspot HU agar CarPlay dapat mengirimkannya ke iPhone yang dipasangkan.";
   showOperation(detail);
   AlertDialog.Builder builder = new AlertDialog.Builder(this)
-      .setTitle(connectAfter ? "CarPlay 热点口令" : "设置车载热点口令")
-      .setMessage("车载热点「" + setup.getSsid() + "」。\n" + detail)
+      .setTitle(connectAfter ? "Kata sandi hotspot CarPlay" : "Atur kata sandi hotspot HU")
+      .setMessage("Hotspot HU “" + setup.getSsid() + "”.\n" + detail)
       .setView(inputBox)
-      .setPositiveButton(connectAfter ? "保存并连接" : "保存", null)
-      .setNegativeButton("取消", null);
+      .setPositiveButton(connectAfter ? "Simpan dan hubungkan" : "Simpan", null)
+      .setNegativeButton("Batal", null);
   if (connectAfter && haveSaved) {
-   builder.setNeutralButton("用已保存口令重试",
+   builder.setNeutralButton("Pakai yang tersimpan",
        new DialogInterface.OnClickListener() {
         public void onClick(DialogInterface ignored, int which) { connectWithWifiSetup(setup, purpose); }
        });
   } else if (haveSaved) {
-   builder.setNeutralButton("清除已保存口令", new DialogInterface.OnClickListener() {
+   builder.setNeutralButton("Hapus kata sandi", new DialogInterface.OnClickListener() {
     public void onClick(DialogInterface ignored, int which) {
      if (HybridNetwork.clearHotspotPassphrase(MainActivity.this, setup)) {
-      showOperation("已清除应用保存的车载热点口令。");
+      showOperation("DiPlay telah menghapus kata sandi hotspot yang tersimpan.");
      } else {
       wifiSetupChanged(WifiPurpose.SETTINGS);
      }
@@ -797,7 +888,7 @@ public class MainActivity extends Activity {
    public void onClick(View view) {
     String passphrase = input.getText().toString();
     if (!HybridNetwork.isHotspotPassphrase(passphrase)) {
-     input.setError("请输入 8–63 个可打印 ASCII 字符");
+     input.setError("Gunakan 8–63 karakter ASCII yang dapat dicetak.");
      return;
     }
     dialog.dismiss();
@@ -809,7 +900,7 @@ public class MainActivity extends Activity {
     if (connectAfter) {
      enqueueManualConnection();
     } else {
-     showOperation("已保存车载热点口令。");
+     showOperation("Kata sandi hotspot HU tersimpan.");
     }
    }
   });
@@ -830,7 +921,7 @@ public class MainActivity extends Activity {
   content.setPadding(dp(24), dp(8), dp(24), dp(4));
 
   TextView explanation = new TextView(this);
-  explanation.setText("宋DM以车机当前媒体音量为基准。这里只调整 CarPlay 通话播放音量，0 dB 表示不补偿。");
+  explanation.setText("Pengaturan ini hanya mengubah volume suara panggilan CarPlay. Pada 0 dB, volume mengikuti volume media HU.");
   content.addView(explanation);
 
   final TextView value = new TextView(this);
@@ -857,15 +948,15 @@ public class MainActivity extends Activity {
   callPlaybackDialog = new AlertDialog.Builder(this)
       .setTitle(CALL_VOLUME_ACTION)
       .setView(content)
-      .setNegativeButton("取消", null)
-      .setNeutralButton("恢复 0 dB", null)
-      .setPositiveButton("保存", new DialogInterface.OnClickListener() {
+      .setNegativeButton("Batal", null)
+      .setNeutralButton("Atur ke 0 dB", null)
+      .setPositiveButton("Simpan", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) {
         if (closed) return;
         int selected = CallDownlinkGain.MIN_DB + slider.getProgress();
         CallVolumeOptions.save(MainActivity.this, selected);
         updateCallPlaybackButton();
-        showOperation(CALL_VOLUME_ACTION + "已保存为 " + CallVolumeOptions.format(selected) + "。");
+        showOperation(CALL_VOLUME_ACTION + " diatur ke " + CallVolumeOptions.format(selected) + ".");
        }
       }).create();
   maintenance = true;
@@ -890,29 +981,29 @@ public class MainActivity extends Activity {
    int fps = rates[index];
    String description;
    switch (fps) {
-    case 15: description = "低负载"; break;
-    case 20: description = "均衡"; break;
-    case 30: description = "流畅优先"; break;
-    default: description = "高帧率试验";
+    case 15: description = "Beban ringan"; break;
+    case 20: description = "Seimbang"; break;
+    case 30: description = "Gerakan lebih mulus"; break;
+    default: description = "FPS tinggi eksperimental";
    }
    labels[index] = fps + " FPS · " + description;
   }
   final boolean[] compare = {false};
   frameRateDialog = new AlertDialog.Builder(this)
-      .setTitle("画面帧率（下次连接生效）")
+      .setTitle("Laju bingkai untuk koneksi berikutnya")
       .setSingleChoiceItems(labels, Arrays.binarySearch(rates, current), null)
-      .setNegativeButton("取消", null)
-      .setNeutralButton("自动对比", new DialogInterface.OnClickListener() {
+      .setNegativeButton("Batal", null)
+      .setNeutralButton("Bandingkan", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) { compare[0] = true; }
       })
-      .setPositiveButton("保存", new DialogInterface.OnClickListener() {
+      .setPositiveButton("Simpan", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) {
         int index = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
         if (closed || index < 0 || index >= rates.length) return;
         int fps = rates[index];
         PlaybackOptions.save(MainActivity.this, fps);
         updateFrameRateButton();
-        showOperation("已保存 " + fps + " FPS。" + (connecting ? "停止后重新连接即可生效。" : "下次连接时生效。"));
+        showOperation("Pilihan " + fps + " FPS tersimpan. " + (connecting ? "Putuskan lalu hubungkan kembali untuk menerapkannya." : "Pengaturan berlaku pada koneksi berikutnya."));
        }
       }).create();
   maintenance = true;
@@ -930,51 +1021,55 @@ public class MainActivity extends Activity {
  private void showVideoCalibrationIntro() {
   if (closed || !resumed || busy || maintenance || videoCalibration.isActive()) return;
   if (!WiredService.isVideoReady() || !videoReady) {
-   showOperation("先连上 CarPlay 并出画面，再打开「画面帧率」进行自动对比。");
+   showOperation("Tunggu hingga layar CarPlay muncul, lalu buka Laju bingkai untuk membandingkan pengaturan.");
    return;
   }
   new AlertDialog.Builder(this)
-      .setTitle("自动对比画面流畅度")
-      .setMessage("请停车后选择一组。\n基础组：" + VideoCalibrationPanel.Group.BASIC.describeRates()
-          + "\n高帧率组：" + VideoCalibrationPanel.Group.HIGH.describeRates()
-          + "，40 FPS 以上为试验档。\n\n程序会自动切换档位。每轮请打开同一个列表并按提示持续滑动约 15 秒。采样时按返回键可取消。")
-      .setNegativeButton("取消", null)
-      .setNeutralButton("开始高帧对比", new DialogInterface.OnClickListener() {
+      .setTitle("Bandingkan kelancaran gambar")
+      .setMessage("Parkirkan kendaraan sebelum memilih kelompok.\nStandar • " + VideoCalibrationPanel.Group.BASIC.describeRates()
+          + "\nFPS tinggi • " + VideoCalibrationPanel.Group.HIGH.describeRates()
+          + ". Pengaturan 40 FPS ke atas masih eksperimental.\n\nDiPlay akan mengubah FPS otomatis. Buka daftar yang sama tiap putaran dan gulir selama 15 detik sesuai petunjuk. Tekan Kembali untuk membatalkan.")
+      .setNegativeButton("Batal", null)
+      .setNeutralButton("FPS tinggi", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) { videoCalibration.start(VideoCalibrationPanel.Group.HIGH); }
       })
-      .setPositiveButton("开始基础对比", new DialogInterface.OnClickListener() {
+      .setPositiveButton("Standar", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) { videoCalibration.start(VideoCalibrationPanel.Group.BASIC); }
       }).show();
  }
 
  Drawable panelBackground(){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xf5121f30,0xf60b1421,0xf6080e18});d.setStroke(dp(1),0x222f5368);return d;}
- Drawable buttonBackground(String label,boolean pressed){boolean primary=label.equals("\u8fde\u63a5"),stop=label.equals("\u505c\u6b62");int color=primary?(pressed?0xff126880:0xff0e7899):stop?(pressed?0xff3b4755:0xff202d3b):(pressed?0xff263e52:0xff19293a);int stroke=primary?0xff35b8d3:stop?0xff465b6d:0xff344c60;GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),stroke);return d;}
+ private enum PanelAction { CONNECT, STOP, REPORT, SETTING }
+ Drawable buttonBackground(PanelAction kind,boolean pressed){boolean primary=kind==PanelAction.CONNECT,stop=kind==PanelAction.STOP;int color=primary?(pressed?0xff126880:0xff0e7899):stop?(pressed?0xff3b4755:0xff202d3b):(pressed?0xff263e52:0xff19293a);int stroke=primary?0xff35b8d3:stop?0xff465b6d:0xff344c60;GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),stroke);return d;}
  Button button(LinearLayout root, final String label, final Runnable action) {
+  return button(root, PanelAction.SETTING, label, action);
+ }
+ Button button(LinearLayout root, final PanelAction kind, final String label, final Runnable action) {
   Button button = new Button(this);
   button.setText(label);
   button.setAllCaps(false);
   button.setTextSize(14);
   button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-  button.setTextColor("连接".equals(label) ? 0xfff4fcff : 0xffe2edf6);
+  button.setTextColor(kind == PanelAction.CONNECT ? 0xfff4fcff : 0xffe2edf6);
   StateListDrawable states = new StateListDrawable();
-  states.addState(new int[]{android.R.attr.state_pressed}, buttonBackground(label, true));
-  states.addState(new int[]{}, buttonBackground(label, false));
+  states.addState(new int[]{android.R.attr.state_pressed}, buttonBackground(kind, true));
+  states.addState(new int[]{}, buttonBackground(kind, false));
   button.setBackgroundDrawable(states);
   button.setPadding(dp(6), 0, dp(6), 0);
   button.setOnClickListener(new View.OnClickListener() {
    public void onClick(View view) {
-    if (videoCalibration.isActive() && !"停止".equals(label)) return;
-    if ("停止".equals(label) || "连接".equals(label)) {
+    if (videoCalibration.isActive() && kind != PanelAction.STOP) return;
+    if (kind == PanelAction.STOP || kind == PanelAction.CONNECT || kind == PanelAction.REPORT) {
      action.run();
      return;
     }
     if (busy || maintenance) {
-     showOperation("正在处理上一项操作，请稍候");
+     showOperation("Tunggu hingga proses selesai.");
      return;
     }
-    if (connecting && !(videoReady && ("提交日志".equals(label) || FRAME_RATE_ACTION.equals(label)
+    if (connecting && !(videoReady && (FRAME_RATE_ACTION.equals(label)
             || CALL_VOLUME_ACTION.equals(label)))) {
-     showOperation("请先停止连接再操作");
+     showOperation("Putuskan koneksi terlebih dahulu.");
      return;
     }
     action.run();
@@ -1041,14 +1136,14 @@ public class MainActivity extends Activity {
    usbBtPermissionIntent=PendingIntent.getBroadcast(this,0,permissionIntent,PendingIntent.FLAG_ONE_SHOT);
    manager.requestPermission(device,usbBtPermissionIntent);
    recordUsbBluetoothPermission("request_sent",device,true,false,-1);
-   showOperation("\u8bf7\u5728\u7cfb\u7edf USB \u6388\u6743\u7a97\u53e3\u4e2d\u5141\u8bb8\u672c\u5e94\u7528\u8bbf\u95ee\u84dd\u7259\u9002\u914d\u5668\u3002");
+   showOperation("Izinkan akses USB ke adaptor Bluetooth.");
   }catch(RuntimeException error){
    clearUsbBluetoothPermission();
    resetPermissionConnectionRequest();
    try{record(this,"USB_BT_PERMISSION",new JSONObject().put("stage","permission_request_failed")
        .put("deviceVid",device.getVendorId()).put("devicePid",device.getProductId())
        .put("connectAfterGrant",true).put("errorType",error.getClass().getSimpleName()));}catch(Exception ignored){}
-   showOperation("\u8bf7\u6c42 USB \u84dd\u7259\u6743\u9650\u5931\u8d25\uff1a"+error.getClass().getSimpleName());
+   showOperation("Permintaan akses USB gagal • "+error.getClass().getSimpleName());
   }
  }
  private boolean waitForBootUsbBluetoothGrant(UsbDevice device){
@@ -1058,7 +1153,7 @@ public class MainActivity extends Activity {
   if(!bootUsbBtGrantWaiting){
    bootUsbBtGrantWaiting=true;
    recordUsbBluetoothPermission("waiting_for_system_grant",device,true,false,-1);
-   showOperation("等待系统 USB 授权。点击「连接」可手动申请。");
+   showOperation("Menunggu izin USB. Tekan Hubungkan untuk meminta izin.");
   }
   // Android grants the default USB handler before starting its attach Activity.
   // Recheck the grant even when the OEM does not launch that Activity promptly.
@@ -1097,7 +1192,7 @@ public class MainActivity extends Activity {
   if(closed||operation==UsbBtPermissionOperation.CANCELLED)return;
   if(granted==null){
    resetPermissionConnectionRequest();
-   showOperation("未获得 USB 蓝牙权限。点击「连接」可重试。");
+   showOperation("Izin USB belum diberikan. Tekan Hubungkan untuk mencoba lagi.");
   }else{
    authorizedUsbBtDevice=granted;
    connectPending=true;
@@ -1165,11 +1260,11 @@ public class MainActivity extends Activity {
   recordRuntimeReconnect("retry_queued",resumeColdHandoff?"first_pairing_handoff":
       switchPhone?"first_phone_not_projecting":"confirmed_runtime_failure");
   if(connectionProgress!=null)connectionProgress.resetForAttempt();
-  setConnectionStage("BT_PHONE_RETRY","正在释放上一次投屏，随后自动重连。");
+  setConnectionStage("BT_PHONE_RETRY","Menutup sesi lama sebelum menyambung ulang.");
   setProjectionMode(projectionMode);
-  status.setText("正在恢复 CarPlay");
-  showOperation(resumeColdHandoff?"正在自动续接刚配对的 iPhone。":
-      switchPhone?"正在尝试另一台已配对的 iPhone。":"等上一次连接释放后，将自动重连一次。");
+  status.setText("Memulihkan CarPlay");
+  showOperation(resumeColdHandoff?"Menyambungkan iPhone yang baru dipasangkan.":
+      switchPhone?"Mencoba iPhone lain yang sudah dipasangkan.":"Akan menyambung ulang setelah sesi lama berakhir.");
   scheduleConnection(0);
   return true;
  }
@@ -1182,8 +1277,8 @@ public class MainActivity extends Activity {
   recordRuntimeReconnect("retry_expired","wait_for_resources");
   resetPermissionConnectionRequest();
   setProjectionMode(false);
-  status.setText("连接未完成");
-  showOperation("自动恢复已超时。点击「连接」可手动重连。");
+  status.setText("Koneksi belum selesai");
+  showOperation("Waktu habis. Tekan Hubungkan untuk mencoba lagi.");
   return true;
  }
  private void recordUsbBluetoothPermission(String stage,UsbDevice device,boolean connect,boolean granted,long elapsed){
@@ -1223,7 +1318,7 @@ public class MainActivity extends Activity {
       .putBoolean(USB_ATTACH_STOPPED_KEY,true).remove(USB_ATTACH_TOKEN_KEY).apply();
   authorizedUsbBtDevice=null;
   if(permissionPending)pendingUsbBtOperation=UsbBtPermissionOperation.CANCELLED;
-  uiHandler.removeCallbacks(tryConnection);connectionId="stopped-"+UUID.randomUUID();WiredService.stop(this);connecting=false;videoReady=false;uiStage="STOPPED";setProjectionMode(false);show("已停止连接。");showOperation("点击「连接」可重新连接。");
+  uiHandler.removeCallbacks(tryConnection);connectionId="stopped-"+UUID.randomUUID();WiredService.stop(this);connecting=false;videoReady=false;uiStage="STOPPED";setProjectionMode(false);show("Koneksi dihentikan.");showOperation("Tekan Hubungkan untuk menyambung lagi.");
  }
  void scheduleConnection(long delay) {
   uiHandler.removeCallbacks(tryConnection);
@@ -1242,7 +1337,7 @@ public class MainActivity extends Activity {
   if(now-connectPendingSince>=CONNECT_QUEUE_TIMEOUT_MS){
    resetPermissionConnectionRequest();
    uiHandler.removeCallbacks(tryConnection);
-   showOperation("上一次连接资源尚未释放。请等几秒后再点「连接」。");
+   showOperation("Sesi lama sedang ditutup. Tunggu sebentar lalu tekan Hubungkan.");
    return;
   }
   scheduleConnection(delay);
@@ -1253,10 +1348,10 @@ public class MainActivity extends Activity {
  }
  // Background worker used by the optional system diagnostics.
  interface Work{String run()throws Exception;}
- void task(final String phase,final Work job){if(busy)return;busy=true;showOperation("正在处理…");worker.execute(new Runnable(){public void run(){String msg;try{msg=job.run();}catch(Throwable e){msg="操作未完成："+e.getClass().getSimpleName();}final String result=msg;runOnUiThread(new Runnable(){public void run(){busy=false;if(!closed)showOperation(result);}});}});}
+ void task(final String phase,final Work job){if(busy)return;busy=true;showOperation("Memproses…");worker.execute(new Runnable(){public void run(){String msg;try{msg=job.run();}catch(Throwable e){msg="Proses gagal • "+e.getClass().getSimpleName();}final String result=msg;runOnUiThread(new Runnable(){public void run(){busy=false;if(!closed)showOperation(result);}});}});}
  void showOperation(String s){if(!closed&&operationStatus!=null){operationStatus.setText(s);operationStatus.setVisibility(View.VISIBLE);}}
- void show(String s){if(closed||s==null)return;if(connecting){status.setText("\u6b63\u5728\u8fde\u63a5 iPhone");if(connectionProgress!=null)connectionProgress.setStage(uiStage,s);}else status.setText(s);}
- void setConnectionStage(String stage,String message){if(stage!=null&&!stage.isEmpty())uiStage=stage;if("CONNECT_START".equals(uiStage))probeAddress=null;else if("PHONE_START".equals(uiStage)){probeAddress=null;if(message!=null&&message.startsWith("PHONE_PROBE http://")){String candidate=message.substring("PHONE_PROBE ".length()).trim();if(candidate.length()<=96&&candidate.endsWith(":7001")&&candidate.indexOf(' ')<0)probeAddress=candidate;}}else if("VIDEO_READY".equals(uiStage)||"FAILED".equals(uiStage)||"DISCONNECTED".equals(uiStage)||"STOPPED".equals(uiStage))probeAddress=null;if(connectionProgress!=null)connectionProgress.setStage(uiStage,message);if(status!=null)status.setText("VIDEO_READY".equals(uiStage)?"CarPlay \u5df2\u8fde\u63a5":"\u6b63\u5728\u8fde\u63a5 iPhone");if(connecting&&operationStatus!=null&&probeAddress!=null){operationStatus.setText("\u7f51\u7edc\u8bca\u65ad\uff08\u53ef\u9009\uff09\uff1a"+probeAddress+"\uff08\u6295\u5c4f\u5361\u4f4f\u65f6\u518d\u7528 iPhone Safari \u6253\u5f00\uff09");operationStatus.setVisibility(View.VISIBLE);}}
+ void show(String s){if(closed||s==null)return;if(connecting){status.setText("Menghubungkan iPhone");if(connectionProgress!=null)connectionProgress.setStage(uiStage,s);}else status.setText(s);}
+ void setConnectionStage(String stage,String message){if(stage!=null&&!stage.isEmpty())uiStage=stage;if("CONNECT_START".equals(uiStage))probeAddress=null;else if("PHONE_START".equals(uiStage)){probeAddress=null;if(message!=null&&message.startsWith("PHONE_PROBE http://")){String candidate=message.substring("PHONE_PROBE ".length()).trim();if(candidate.length()<=96&&candidate.endsWith(":7001")&&candidate.indexOf(' ')<0)probeAddress=candidate;}}else if("VIDEO_READY".equals(uiStage)||"FAILED".equals(uiStage)||"DISCONNECTED".equals(uiStage)||"STOPPED".equals(uiStage))probeAddress=null;if(connectionProgress!=null)connectionProgress.setStage(uiStage,message);if(status!=null)status.setText("VIDEO_READY".equals(uiStage)?"CarPlay tersambung":"Menghubungkan iPhone");if(connecting&&operationStatus!=null&&probeAddress!=null){operationStatus.setText("Periksa jaringan di Safari • "+probeAddress+" (opsional)");operationStatus.setVisibility(View.VISIBLE);}}
  void refreshVideoBlank(){
   if(videoBlank!=null)videoBlank.setVisibility(connecting&&videoReady?View.GONE:View.VISIBLE);
   if(projectionTouch!=null)projectionTouch.setEnabled(resumed&&projectionMode&&connecting&&videoReady&&isProjectionSurfaceReady());
@@ -1266,7 +1361,7 @@ public class MainActivity extends Activity {
   refreshVideoBlank();
   controls.setVisibility(enabled?View.GONE:View.VISIBLE);
   boolean projectionPending=connecting||runtimeReconnectPreviousId!=null;
-  if(!enabled&&projectionPending)showOperation(videoReady?"点击「连接」返回 CarPlay 画面。":"点击「连接」查看连接进度。");
+  if(!enabled&&projectionPending)showOperation(videoReady?"Tekan Hubungkan untuk kembali ke CarPlay.":"Tekan Hubungkan untuk melihat progres.");
   if(connectionProgress!=null){
    connectionProgress.setVisibility(enabled&&projectionPending&&!videoReady?View.VISIBLE:View.GONE);
   }
@@ -1300,13 +1395,13 @@ public class MainActivity extends Activity {
  private void requestManualConnection(){
   if(connecting||runtimeReconnectPreviousId!=null){setProjectionMode(true);return;}
   if(permissionPending||(connectPending&&!autoConnectArmed)){
-   showOperation("\u6b63\u5728\u51c6\u5907\u8fde\u63a5\uff0c\u8bf7\u7a0d\u5019");
+   showOperation("Menyiapkan koneksi…");
    return;
   }
-  if(busy||maintenance){showOperation("\u5f53\u524d\u8bca\u65ad\u5c1a\u672a\u5b8c\u6210\uff0c\u8bf7\u7a0d\u540e\u518d\u8fde\u63a5");return;}
+  if(busy||maintenance){showOperation("Tunggu hingga proses selesai.");return;}
   if(WiredService.currentConnectionId().length()>0){
    restoreConnection();
-   showOperation("\u5df2\u6062\u590d\u5f53\u524d CarPlay \u8fde\u63a5");
+   showOperation("Koneksi CarPlay dipulihkan.");
    return;
   }
   setForceSoftAp(preferredHotspot());
@@ -1348,7 +1443,7 @@ public class MainActivity extends Activity {
   recordAutoConnectDecision("queue_expired",autoConnectWaitReason.isEmpty()?"no_ready_trigger":autoConnectWaitReason,null,0);
   clearBootAutoConnection();
   resetPermissionConnectionRequest();
-  showOperation("自动连接等待已结束。可点击「连接」继续。");
+  showOperation("Waktu koneksi otomatis habis. Tekan Hubungkan.");
   return true;
  }
  void requestConnection(){
@@ -1368,8 +1463,8 @@ public class MainActivity extends Activity {
    boolean recoveryCancelled=runtimeReconnectPreviousId!=null;
    if(recoveryCancelled)recordRuntimeReconnect("retry_cancelled","adapter_or_permission_unavailable");
    resetPermissionConnectionRequest();
-   if(recoveryCancelled){setProjectionMode(false);status.setText("连接未完成");}
-   showOperation("USB \u84dd\u7259\u9002\u914d\u5668\u5df2\u65ad\u5f00\u6216\u6388\u6743\u5931\u6548\uff0c\u8bf7\u91cd\u65b0\u8fde\u63a5\u3002");
+   if(recoveryCancelled){setProjectionMode(false);status.setText("Koneksi belum selesai");}
+   showOperation("Adaptor USB terlepas atau izin berakhir. Hubungkan kembali.");
    return;
   }
   connectUsingUsbBluetooth();
@@ -1500,13 +1595,13 @@ public class MainActivity extends Activity {
     connectPending=true;
     recordBootWait("usb_adapter_absent");
     if(connectPendingSince==0)connectPendingSince=now;
-    showOperation("\u7b49\u5f85 USB \u9002\u914d\u5668\u5c31\u7eea\u2026");
+    showOperation("Menunggu adaptor USB…");
     scheduleConnection(Math.min(1200L,autoConnectDeadlineAt-now));
     return;
    }
    clearBootAutoConnection();
    requestStartedAt=0;
-   showOperation("\u672a\u627e\u5230 CM390 / CM591 USB \u84dd\u7259\u68d2\u3002\u8bf7\u63d2\u5165 USB \u9002\u914d\u5668\u540e\u91cd\u8bd5\u3002");
+   showOperation("CM390 / CM591 belum terdeteksi. Pasang adaptor USB lalu coba lagi.");
    return;
   }
   if(devices.size()==1){requestUsbBluetoothPermission(manager,devices.get(0));return;}
@@ -1521,17 +1616,17 @@ public class MainActivity extends Activity {
    recordAutoConnectDecision("queue_cancelled","usb_selection_required",null,0);
    clearBootAutoConnection();
    resetPermissionConnectionRequest();
-   showOperation("检测到多个蓝牙适配器。点击「连接」选择适配器。");
+   showOperation("Ada beberapa adaptor. Tekan Hubungkan untuk memilih.");
    return;
   }
   if(waitForProjectionDialog())return;
   final String[] labels=new String[devices.size()];
   for(int i=0;i<devices.size();i++)labels[i]=UsbBluetoothProbe.label(devices.get(i),manager);
-  new AlertDialog.Builder(this).setTitle("\u9009\u62e9\u7528\u4e8e CarPlay \u7684 USB \u84dd\u7259\u68d2")
+  new AlertDialog.Builder(this).setTitle("Pilih adaptor Bluetooth untuk CarPlay")
       .setItems(labels,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
        requestUsbBluetoothPermission(manager,devices.get(which));
       }})
-      .setNegativeButton("\u53d6\u6d88",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
+      .setNegativeButton("Batal",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
        requestStartedAt=0;vpnWaitMs=0;
       }})
       .setOnCancelListener(new DialogInterface.OnCancelListener(){public void onCancel(DialogInterface d){
@@ -1540,7 +1635,7 @@ public class MainActivity extends Activity {
  }
  void connectPort(UsbDevice usbBtDevice){connectPort(usbBtDevice,0);}
  void connectPort(UsbDevice usbBtDevice,int benchmarkFps){
-  if(connecting){showOperation("正在连接，请先停止后重试");return;}
+  if(connecting){showOperation("Tekan Putuskan sebelum mencoba lagi.");return;}
   boolean runtimeReconnect=runtimeReconnectPreviousId!=null;
   if(!resumed||!uiBuilt){
    authorizedUsbBtDevice=usbBtDevice;
@@ -1562,7 +1657,7 @@ public class MainActivity extends Activity {
   setProjectionMode(!runtimeReconnect||projectionMode);
   onProjectionSurfaceAvailable();
   boolean p2p=prefersWifiDirect();
-  showOperation(p2p ? "正在准备 Wi-Fi Direct 和蓝牙连接…" : "正在准备车载热点和蓝牙连接…");
+  showOperation(p2p ? "Menyiapkan Wi-Fi Direct dan Bluetooth…" : "Menyiapkan hotspot HU dan Bluetooth…");
   try{record(this,"NETWORK_BACKEND_SELECTED",new JSONObject().put("backend",p2p?"android_wifi_p2p_go":"android_wifi_softap").put("transportMode",p2p?"usb_bt_p2p_data":"usb_bt_softap_data").put("vpnRequired",false).put("ipv4",true).put("tcp",true).put("udp",true).put("uptimeMs",SystemClock.elapsedRealtime()));}catch(Exception ignored){}
   try{
    Intent launch=new Intent(this,WiredService.class).putExtra("connection_id",connectionId)
@@ -1581,10 +1676,17 @@ public class MainActivity extends Activity {
    if(runtimeReconnect)recordRuntimeReconnect("retry_failed","service_start_exception");
    recordAutoConnectDecision("service_launch_failed","service_start_exception",e.getClass().getSimpleName(),0);
    clearBootAutoConnection();resetPermissionConnectionRequest();connecting=false;setProjectionMode(false);
-   show("无法启动连接，请重试");
+   show("Gagal memulai. Coba lagi.");
   }
  }
-  private static String connectionFailureSummary(String message){String detail=message==null?"":message.replace('\n',' ').replace('\r',' ').trim();if(detail.isEmpty())return "\u8fde\u63a5\u5931\u8d25\uff0c\u8bf7\u63d0\u4ea4\u65e5\u5fd7";int nested=detail.indexOf(" \u2192 ");if(nested>0)detail=detail.substring(0,nested);if(detail.length()>132)detail=detail.substring(0,132)+"...";return "\u8fde\u63a5\u5931\u8d25\uff1a"+detail+"\u3002\u8bf7\u63d0\u4ea4\u65e5\u5fd7";}
+ private static String connectionFailureSummary(String message) {
+  if (message == null) return "Koneksi gagal. Lihat Diagnostik koneksi.";
+  if (message.contains("AuthenticationFailed")) return "iPhone menolak autentikasi aksesori MFi.";
+  if (message.contains("iAP2")) return "Negosiasi iAP2 belum selesai. Periksa koneksi iPhone.";
+  if (message.contains("HCI")) return "CM390 belum siap. Periksa izin USB dan pasang kembali adaptor.";
+  if (message.contains("Bluetooth")) return "Koneksi Bluetooth gagal. Periksa pasangan di iPhone.";
+  return "Koneksi gagal. Lihat tahap terakhir di Diagnostik koneksi.";
+ }
  final BroadcastReceiver portStatus=new BroadcastReceiver(){
   public void onReceive(Context context,Intent intent){
    Object recoveryDevice=intent.getParcelableExtra("runtime_retry_device");
@@ -1601,7 +1703,7 @@ public class MainActivity extends Activity {
   if(id==null||id.isEmpty()||!id.equals(connectionId)||stage==null)return;
   if("WIFI_DIRECT_FALLBACK".equals(stage)){
    setForceSoftAp(true);
-   showOperation("Wi-Fi Direct 未就绪，正在检查车载热点。");
+   showOperation("Wi-Fi Direct belum siap. Memeriksa hotspot HU.");
   }
   setConnectionStage(stage,message);
   if("VIDEO_READY".equals(stage)){
@@ -1645,8 +1747,8 @@ public class MainActivity extends Activity {
    autoConnectNotBefore=now+BOOT_AUTO_RETRY_DELAY_MS;
    connectPending=true;
    connectPendingSince=now;
-   status.setText("正在恢复自动连接");
-   showOperation("稍等片刻，DiPlay 会自动重试一次。");
+   status.setText("Menyambungkan ulang");
+   showOperation("DiPlay akan mencoba sekali lagi.");
    scheduleConnection(0);
    return;
   }
@@ -1655,7 +1757,18 @@ public class MainActivity extends Activity {
   setProjectionMode(false);
 
   if("FAILED".equals(stage)){
-   status.setText("连接未完成");
+   dismissWirelessPairing();
+   if (message != null && message.contains("HU_BT_KEY_MISSING")) {
+    status.setText("Bluetooth • kunci pasangan hilang (0x06)");
+    showOperation("Tekan Pasangkan ulang. Lupakan DiPlay-HU di Bluetooth dan CarPlay iPhone, lalu hubungkan lagi.");
+    return;
+   }
+   if (message != null && message.contains("HU_MFI_UNAVAILABLE")) {
+    status.setText("CarPlay memerlukan identitas aksesori");
+    showOperation("Bluetooth dan iAP2 sudah siap. Pilih identitas yang berizin di Identitas MFi.");
+    return;
+   }
+   status.setText("Koneksi belum selesai");
    canReviewWifi=message!=null&&message.startsWith(WIFI_REVIEW_FAILURE);
    if(message!=null&&message.startsWith(P2P_HOTSPOT_ACTIVE_FAILURE)){
     String detail=message.substring(P2P_HOTSPOT_ACTIVE_FAILURE.length()).split(" → ",2)[0];
@@ -1670,16 +1783,16 @@ public class MainActivity extends Activity {
    }else if(canReviewWifi){
     setForceSoftAp(true);
     String detail=message.substring(WIFI_REVIEW_FAILURE.length()).split(" → ",2)[0];
-    showOperation(detail+" 点击「连接」可检查后重试。");
+    showOperation(detail+" Tekan Hubungkan untuk mencoba lagi.");
    }else{
     showOperation(connectionFailureSummary(message));
    }
   }else if("DISCONNECTED".equals(stage)){
-   status.setText("连接已断开");
-   showOperation("确认 USB 蓝牙适配器仍插着，iPhone 蓝牙和 Wi-Fi 在线后重连。");
+   status.setText("Koneksi terputus");
+   showOperation("Periksa adaptor USB, Bluetooth dan Wi-Fi iPhone lalu sambungkan ulang.");
   }else{
-   status.setText("已停止");
-   showOperation("点击「连接」可重新连接。");
+   status.setText("Berhenti");
+   showOperation("Tekan Hubungkan untuk menyambung lagi.");
   }
  }
 

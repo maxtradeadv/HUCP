@@ -54,7 +54,7 @@ final class HuConnectionReport {
             included++;
         }
         if (missingKey) {
-            report.append("\nJika percobaan berakhir di HCI 0x06, hentikan koneksi dan lupakan nama HU dari Bluetooth ")
+            report.append("\nJika percobaan berakhir di HCI 0x06, tekan Pasangkan ulang. Lupakan nama HU dari Bluetooth ")
                     .append("serta CarPlay di iPhone sebelum memasangkan ulang.\n");
         }
         report.append("\nTahap koneksi terakhir\n");
@@ -65,8 +65,16 @@ final class HuConnectionReport {
         if (detail == null) return null;
         if ("HU_WIRELESS_PHASE".equals(type)) {
             String stage = safeToken(detail.optString("stage"));
+            if ("mfi_unavailable".equals(stage)) return "iAP2 siap • identitas aksesori MFi tidak tersedia";
             if (stage.isEmpty()) return null;
             return ("status".equals(detail.optString("kind")) ? "Status " : "Tahap ") + stage;
+        }
+        if ("HU_WIFI_SETUP".equals(type)) {
+            String reason = detail.optString("reason");
+            if ("ap_not_enabled".equals(reason)) return "Hotspot HU belum aktif";
+            if ("ap_config_unavailable".equals(reason)) return "Android tidak memberikan konfigurasi hotspot";
+            if ("ap_security_unsupported".equals(reason)) return "Periksa mode keamanan hotspot HU";
+            return "Periksa pengaturan hotspot HU";
         }
         if ("NETWORK_BACKEND_SELECTED".equals(type)) {
             String backend = detail.optString("backend");

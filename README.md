@@ -1,5 +1,11 @@
 # HUCP
 
+## DiPlay Wireless CM390 hu.5
+
+[APK ARMv7](DiPlay-API17/legacy-wireless/DiPlay-Wireless-CM390-hu5.apk) · [Panduan](DiPlay-API17/legacy-wireless/HUCP.md)
+
+Satu aplikasi dengan antarmuka Wireless, hotspot HU dan pemulihan pasangan. Proyeksi memerlukan identitas aksesori MFi berizin yang tidak disertakan.
+
 ## CM390 Diagnostic 1.1
 
 [APK uji](CM390.apk) · [Kode sumber](CM390/) · [Arsip ZIP](CM390-source.zip) · [Panduan pengujian](CM390/README.md)

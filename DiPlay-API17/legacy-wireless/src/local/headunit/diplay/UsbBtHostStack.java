@@ -78,6 +78,18 @@ public final class UsbBtHostStack implements Closeable {
                             if (eventCode >= 0) row.put("hciEventCode", eventCode);
                             record(stage, row);
                         } catch (org.json.JSONException ignored) { }
+                        if (status == 6 && "authentication_complete".equals(stage)) {
+                            // A missing key is terminal for this inbound attempt. Do not leave
+                            // the UI waiting for RFCOMM or disturb another active stream.
+                            synchronized (stateLock) {
+                                if (!closed && failure == null && !outboundOnly && outboundWorker == null
+                                        && stream == null && !peerClosed) {
+                                    failure = new IOException("HU_BT_KEY_MISSING");
+                                    lastState = "pairing_key_missing";
+                                    stateLock.notifyAll();
+                                }
+                            }
+                        }
                     }
                 });
     }
@@ -412,6 +424,7 @@ public final class UsbBtHostStack implements Closeable {
     boolean hasPhoneDisconnected() {
         synchronized (stateLock) { return adapter.phoneClosedStream(stream); }
     }
+    public int getEirWriteStatus() { return adapter.getEirWriteStatus(); }
     public int getScanEnable() { return adapter.getScanEnable(); }
     public int getScanEnableStatus() { return adapter.getScanEnableStatus(); }
     public boolean isScanEnableKnown() { return getScanEnableStatus() == 0 && getScanEnable() >= 0; }

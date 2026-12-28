@@ -88,7 +88,7 @@ final class UsbBluetoothProbe {
     static String label(UsbDevice device, UsbManager manager) {
         String id = String.format(Locale.US, "%04X:%04X", device.getVendorId(), device.getProductId());
         String hint = isKnownAts2851(device.getVendorId(), device.getProductId()) ? "Actions ATS2851" : (isKnownRealtek(device.getVendorId(), device.getProductId()) ? "Realtek RTL8761BU" : (hasHciInterface(device) ? "Bluetooth HCI" : "USB Bluetooth candidate"));
-        String permission = manager != null && manager.hasPermission(device) ? "  已授权" : "  需授权";
+        String permission = manager != null && manager.hasPermission(device) ? "  izin aktif" : "  perlu izin";
         return id + "  " + hint + permission;
     }
 

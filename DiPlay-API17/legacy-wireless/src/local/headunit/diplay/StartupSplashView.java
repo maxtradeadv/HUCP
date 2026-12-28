@@ -36,7 +36,7 @@ final class StartupSplashView extends View {
         } catch (Exception ignored) { }
         logo = decoded;
         setClickable(true);
-        setContentDescription("DiPlay \u6b63\u5728\u51c6\u5907\u8fde\u63a5\u73af\u5883");
+        setContentDescription("DiPlay sedang menyiapkan koneksi");
     }
 
     private float dp(float value) { return value * density; }
@@ -94,13 +94,13 @@ final class StartupSplashView extends View {
         paint.setTypeface(android.graphics.Typeface.create("sans-serif", 0));
         paint.setTextSize(dp(14));
         paint.setColor(0xffa8bacd);
-        canvas.drawText("\u6709\u7ebf CarPlay", cx, cy + dp(151), paint);
+        canvas.drawText("CarPlay nirkabel", cx, cy + dp(151), paint);
 
         paint.setColor(0xff35c6e2);
-        canvas.drawCircle(cx - dp(57), cy + dp(205), dp(3), paint);
+        canvas.drawCircle(cx - dp(72), cy + dp(205), dp(3), paint);
         paint.setColor(0xff8ba2b9);
         paint.setTextSize(dp(12));
-        canvas.drawText("\u6b63\u5728\u51c6\u5907\u8fde\u63a5\u73af\u5883", cx, cy + dp(209), paint);
+        canvas.drawText("Menyiapkan koneksi", cx, cy + dp(209), paint);
         if (getVisibility() == VISIBLE) postInvalidateDelayed(50);
     }
 }

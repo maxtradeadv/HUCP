@@ -33,7 +33,7 @@ final class ConnectionProgressView extends View {
         super(context, attrs);
         density = getResources().getDisplayMetrics().density;
         setClickable(true);
-        setContentDescription("\u6b63\u5728\u8fde\u63a5 CarPlay");
+        setContentDescription("Menghubungkan CarPlay");
     }
 
     private float dp(float value) { return value * density; }
@@ -72,8 +72,19 @@ final class ConnectionProgressView extends View {
         title = "Menyiapkan adaptor Bluetooth USB";
         detail = "Membuka koneksi CM390 atau CM591";
         probeAddress = null;
-        setContentDescription(title + "\uff0c\u9636\u6bb5 1 / " + TOTAL_STEPS + "\uff0c" + detail);
+        setContentDescription(title + ", tahap 1 / " + TOTAL_STEPS + ", " + detail);
         invalidate();
+    }
+
+    // Some upstream status messages are still in Chinese. Keep the local stage
+    // description when a message has not been translated by the service yet.
+    private static String localizedDetail(String message, String fallback) {
+        if (message == null || message.isEmpty()) return fallback;
+        for (int i = 0; i < message.length(); i++) {
+            char c = message.charAt(i);
+            if (c >= '\u4e00' && c <= '\u9fff') return fallback;
+        }
+        return message;
     }
 
     void setStage(String stage, String rawMessage) {
@@ -91,67 +102,69 @@ final class ConnectionProgressView extends View {
             nextTitle = "Menunggu pemasangan Bluetooth";
             String bluetoothName = MainActivity.bluetoothName(getContext());
             nextDetail = ("PAIRING_CARPLAY".equals(stage)
-                ? "Buka Pengaturan > Umum > CarPlay pada iPhone dan pilih\n"
-                : "Buka Pengaturan > Bluetooth pada iPhone dan pilih\n") + bluetoothName;
+                ? "Di iPhone, buka Pengaturan > Umum > CarPlay. Pilih\n"
+                : "Di iPhone, buka Pengaturan > Bluetooth. Pilih\n") + bluetoothName;
             nextStep = 2;
         }
         else if ("BT_PHONE_INQUIRY".equals(stage)) {
-            nextTitle = "\u6b63\u5728\u641c\u7d22 iPhone";
-            nextDetail = "车机会自动尝试可连接的手机，首次配对请在 iPhone 上确认";
+            nextTitle = "Mencari iPhone";
+            nextDetail = "HU akan mencoba terhubung otomatis. Konfirmasikan pemasangan pertama di iPhone.";
             nextStep = 2;
         }
         else if ("BT_PHONE_SELECT".equals(stage)) {
-            nextTitle = "正在识别可连接的 iPhone";
-            nextDetail = "优先尝试上次投屏成功的手机";
+            nextTitle = "Memilih iPhone";
+            nextDetail = "HU mendahulukan iPhone yang terakhir menampilkan CarPlay.";
             nextStep = 2;
         }
         else if ("BT_PHONE_CONNECT".equals(stage)) {
-            nextTitle = "\u8f66\u673a\u6b63\u5728\u8fde\u63a5 iPhone";
-            nextDetail = "\u9996\u6b21\u914d\u5bf9\u65f6\uff0c\u8bf7\u786e\u8ba4\u624b\u673a\u4e0a\u7684\u914d\u5bf9\u8bf7\u6c42";
+            nextTitle = "Menghubungkan iPhone";
+            nextDetail = "Pada pemasangan pertama, konfirmasikan permintaan di iPhone.";
             nextStep = 2;
         }
         else if ("BT_PHONE_RECONNECT".equals(stage)) {
-            nextTitle = "正在直连已保存的 iPhone";
-            nextDetail = "请保持 iPhone 蓝牙开启";
+            nextTitle = "Menghubungkan kembali iPhone";
+            nextDetail = "Biarkan Bluetooth iPhone tetap aktif.";
             nextStep = 2;
         }
         else if ("BT_PHONE_RETRY".equals(stage)) {
-            nextTitle = "正在恢复 iPhone 蓝牙连接";
-            nextDetail = rawMessage == null || rawMessage.isEmpty() ? "即将重试已保存的 iPhone" : rawMessage;
+            nextTitle = "Memulihkan Bluetooth";
+            nextDetail = localizedDetail(rawMessage, "HU akan mencoba lagi dengan iPhone yang tersimpan.");
             nextStep = 2;
         }
         else if ("CARKIT".equals(stage)) {
             nextTitle = "Membuka sesi kontrol iAP2";
-            nextDetail = "正在通过 USB 蓝牙与 iPhone 建立 CarPlay 控制连接";
+            nextDetail = "Menghubungkan kontrol CarPlay melalui adaptor Bluetooth USB.";
             nextStep = 3;
         }
         else if ("WIFI_WAIT".equals(stage) || "WIFI_DIRECT_FALLBACK".equals(stage)) {
             nextTitle = "Menyiapkan jaringan HU";
-            nextDetail = rawMessage == null || rawMessage.isEmpty() ? "正在检查车机 Wi-Fi 地址" : rawMessage;
+            nextDetail = localizedDetail(rawMessage, "WIFI_DIRECT_FALLBACK".equals(stage)
+                    ? "Wi-Fi Direct belum siap. Beralih ke hotspot HU."
+                    : "Memeriksa alamat Wi-Fi HU.");
             nextStep = 1;
         }
         else if ("WIFI_READY".equals(stage)) {
             nextTitle = "Jaringan HU siap";
-            nextDetail = rawMessage == null || rawMessage.isEmpty() ? "正在准备投屏数据通道" : rawMessage;
+            nextDetail = localizedDetail(rawMessage, "Menyiapkan jalur data untuk tampilan CarPlay.");
             nextStep = 5;
         }
         else if ("HYBRID_WIFI_HANDOFF".equals(stage)) {
-            nextTitle = "准备 Wi-Fi 投屏服务";
-            nextDetail = "正在启动 AirPlay 监听和发现服务";
+            nextTitle = "Menyiapkan CarPlay via Wi-Fi";
+            nextDetail = "Memulai layanan AirPlay agar iPhone dapat menemukan HU.";
             nextStep = 6;
         }
         else if ("IAP2_AUTH".equals(stage)) {
-            nextTitle = "Memverifikasi identitas aksesori CarPlay";
-            nextDetail = "\u6b63\u5728\u4ea4\u6362\u914d\u4ef6\u4fe1\u606f\uff0c\u51c6\u5907\u8fdb\u884c iAP2 \u8ba4\u8bc1";
+            nextTitle = "Memverifikasi aksesori CarPlay";
+            nextDetail = "Bertukar informasi aksesori untuk autentikasi iAP2.";
             nextStep = 7;
         }
         else if ("AUTH_COMPLETE".equals(stage)) {
-            nextTitle = "\u8bf7\u6c42\u542f\u52a8\u65e0\u7ebf CarPlay";
-            nextDetail = rawMessage == null || rawMessage.isEmpty() ? "iAP2 认证完成，正在等待 iPhone 接入投屏" : rawMessage;
+            nextTitle = "Memulai CarPlay nirkabel";
+            nextDetail = localizedDetail(rawMessage, "Autentikasi iAP2 berhasil. Menunggu koneksi iPhone.");
             nextStep = 8;
         }
         else if ("PHONE_START".equals(stage)) {
-            nextTitle = "\u7b49\u5f85 iPhone \u63a5\u5165\u6295\u5c4f";
+            nextTitle = "Menunggu tampilan iPhone";
             probeAddress = null;
             if (rawMessage != null && rawMessage.startsWith("PHONE_PROBE http://")) {
                 String candidate = rawMessage.substring("PHONE_PROBE ".length()).trim();
@@ -160,20 +173,21 @@ final class ConnectionProgressView extends View {
                 }
             }
             nextDetail = probeAddress != null
-                    ? "\u5df2\u53d1\u9001 CarPlayStartSession\uff0c\u7b49\u5f85 AirPlay \u63a5\u5165\uff1b\u5361\u4f4f\u65f6\u518d\u7528\u4e0b\u65b9\u5730\u5740\u8bca\u65ad"
+                    ? "Permintaan CarPlay terkirim. Jika koneksi macet, periksa alamat di bawah."
                     : rawMessage != null && rawMessage.startsWith("PHONE_PROBE_UNAVAILABLE ")
-                    ? rawMessage.substring("PHONE_PROBE_UNAVAILABLE ".length()).trim()
-                    : "\u5df2\u901a\u8fc7 iAP2 \u53d1\u9001 CarPlayStartSession\uff0c\u6b63\u7b49\u5f85 iPhone \u8fde\u63a5 AirPlay Wi-Fi \u6570\u636e\u901a\u9053";
+                    ? localizedDetail(rawMessage.substring("PHONE_PROBE_UNAVAILABLE ".length()).trim(),
+                            "Diagnostik jaringan tidak tersedia. Menunggu koneksi iPhone.")
+                    : "Permintaan CarPlay terkirim. Menunggu iPhone terhubung lewat Wi-Fi.";
             nextStep = 9;
         }
-        else if ("AIRPLAY_HANDSHAKE".equals(stage)) { probeAddress = null; nextTitle = "\u5efa\u7acb AirPlay \u6295\u5c4f\u4f1a\u8bdd"; nextDetail = "iPhone \u5df2\u63a5\u5165\u65e0\u7ebf\u6570\u636e\u901a\u9053\uff0c\u6b63\u5728\u534f\u5546\u753b\u9762"; nextStep = 10; }
-        else if ("AIRPLAY_ACTIVE".equals(stage)) { probeAddress = null; nextTitle = "\u6295\u5c4f\u901a\u9053\u5df2\u8fde\u63a5"; nextDetail = "\u6b63\u5728\u89e3\u7801\u9996\u5e27 CarPlay \u753b\u9762"; nextStep = 11; }
-        else if ("VIDEO_READY".equals(stage)) { probeAddress = null; nextTitle = "CarPlay \u5df2\u8fde\u63a5"; nextDetail = "\u6b63\u5728\u663e\u793a\u753b\u9762"; nextStep = 12; }
-        else if ("IAP2_CHANNEL_CLOSED_WIFI_WAIT".equals(stage) || "USB_DETACHED_WIFI_WAIT".equals(stage)) { nextTitle = "\u7b49\u5f85 Wi-Fi \u4f1a\u8bdd\u63a5\u7ba1"; nextDetail = "Bluetooth RFCOMM \u63a7\u5236\u901a\u9053\u5df2\u7ed3\u675f\uff0c\u6b63\u68c0\u67e5 AirPlay \u662f\u5426\u5df2\u901a\u8fc7 Wi-Fi \u5efa\u7acb"; nextStep = 9; }
-        else if ("AIRPLAY_ENDED".equals(stage)) { nextTitle = "iPhone \u5df2\u7ed3\u675f\u6295\u5c4f"; nextDetail = "\u5f53\u524d CarPlay \u4f1a\u8bdd\u5df2\u7ed3\u675f"; }
-        else if ("FAILED".equals(stage)) { probeAddress = null; nextTitle = "Koneksi belum selesai"; nextDetail = "\u68c0\u67e5 CM591 USB \u6388\u6743\u3001iPhone \u84dd\u7259\u914d\u5bf9和 Wi-Fi 连接\uff0c\u7136\u540e\u91cd\u8bd5\u6216\u63d0\u4ea4\u65e5\u5fd7"; }
-        else if ("DISCONNECTED".equals(stage)) { probeAddress = null; nextTitle = "\u8fde\u63a5\u5df2\u65ad\u5f00"; nextDetail = "\u786e\u8ba4 CM591 \u4ecd\u63d2\u63a5\uff0ciPhone \u84dd\u7259和 Wi-Fi 在线\u540e\u91cd\u8fde"; }
-        else if ("STOPPED".equals(stage)) { probeAddress = null; nextTitle = "\u5df2\u505c\u6b62"; nextDetail = "\u672c\u6b21\u8fde\u63a5\u5df2\u91ca\u653e\uff0c\u53ef\u5728\u9002\u914d\u5668\u3001蓝牙和 Wi-Fi 就绪\u540e\u91cd\u65b0\u8fde\u63a5"; }
+        else if ("AIRPLAY_HANDSHAKE".equals(stage)) { probeAddress = null; nextTitle = "Membuka sesi AirPlay"; nextDetail = "iPhone terhubung lewat Wi-Fi. Menyesuaikan tampilan."; nextStep = 10; }
+        else if ("AIRPLAY_ACTIVE".equals(stage)) { probeAddress = null; nextTitle = "Jalur video terhubung"; nextDetail = "Memproses gambar pertama dari CarPlay."; nextStep = 11; }
+        else if ("VIDEO_READY".equals(stage)) { probeAddress = null; nextTitle = "CarPlay terhubung"; nextDetail = "Menampilkan CarPlay di HU."; nextStep = 12; }
+        else if ("IAP2_CHANNEL_CLOSED_WIFI_WAIT".equals(stage) || "USB_DETACHED_WIFI_WAIT".equals(stage)) { nextTitle = "Beralih ke Wi-Fi"; nextDetail = "Jalur Bluetooth RFCOMM ditutup. Memeriksa koneksi AirPlay lewat Wi-Fi."; nextStep = 9; }
+        else if ("AIRPLAY_ENDED".equals(stage)) { nextTitle = "iPhone mengakhiri tampilan"; nextDetail = "Sesi CarPlay telah berakhir."; }
+        else if ("FAILED".equals(stage)) { probeAddress = null; nextTitle = "Koneksi belum selesai"; nextDetail = "Periksa izin USB, pasangan Bluetooth dan Wi-Fi. Lihat Diagnostik koneksi untuk detail."; }
+        else if ("DISCONNECTED".equals(stage)) { probeAddress = null; nextTitle = "Koneksi terputus"; nextDetail = "Pastikan adaptor USB terpasang dan Bluetooth serta Wi-Fi iPhone aktif."; }
+        else if ("STOPPED".equals(stage)) { probeAddress = null; nextTitle = "Koneksi dihentikan"; nextDetail = "Tekan Hubungkan saat adaptor, Bluetooth dan Wi-Fi sudah siap."; }
         title = nextTitle;
         detail = nextDetail;
         currentStep = newAttempt ? nextStep : Math.max(currentStep, nextStep);
@@ -183,7 +197,7 @@ final class ConnectionProgressView extends View {
         } else {
             targetProgress = Math.max(targetProgress, currentStep / (float) TOTAL_STEPS);
         }
-        setContentDescription(title + "\uff0c\u9636\u6bb5 " + currentStep + " / " + TOTAL_STEPS + "\uff0c" + detail + (probeAddress == null ? "" : "\uff0c" + probeAddress));
+        setContentDescription(title + ", tahap " + currentStep + " / " + TOTAL_STEPS + ", " + detail + (probeAddress == null ? "" : ", " + probeAddress));
         invalidate();
     }
 
@@ -222,7 +236,7 @@ final class ConnectionProgressView extends View {
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         paint.setTextSize(dp(11));
         paint.setColor(0xff64cbe0);
-        canvas.drawText("DIPLAY  ·  CM591 WIRELESS CARPLAY", cx, card.top + dp(30), paint);
+        canvas.drawText("DIPLAY  ·  CM390 / CM591  ·  CARPLAY NIRKABEL", cx, card.top + dp(30), paint);
 
         final long now = SystemClock.uptimeMillis();
         float delta = targetProgress - progress;
@@ -246,7 +260,7 @@ final class ConnectionProgressView extends View {
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         paint.setTextSize(dp(13));
         paint.setColor(0xff83a0b7);
-        canvas.drawText("\u9636\u6bb5 " + currentStep + " / " + TOTAL_STEPS, cx, ringCy + radius + dp(24), paint);
+        canvas.drawText("Tahap " + currentStep + " / " + TOTAL_STEPS, cx, ringCy + radius + dp(24), paint);
         paint.setTextSize(dp(20));
         paint.setColor(0xfff0f6fc);
         canvas.drawText(title, cx, ringCy + radius + dp(60), paint);
@@ -254,7 +268,7 @@ final class ConnectionProgressView extends View {
         if (probeAddress != null) {
             paint.setTextSize(dp(11));
             paint.setColor(0xff83a0b7);
-            canvas.drawText("\u53ef\u9009\u7f51\u7edc\u8bca\u65ad\u5730\u5740", cx, ringCy + radius + dp(84), paint);
+            canvas.drawText("Alamat diagnostik jaringan", cx, ringCy + radius + dp(84), paint);
             float boxWidth = Math.min(cardWidth - dp(40), dp(430));
             float boxTop = ringCy + radius + dp(94);
             RectF addressBox = new RectF(cx - boxWidth / 2, boxTop, cx + boxWidth / 2, boxTop + dp(38));
@@ -278,7 +292,7 @@ final class ConnectionProgressView extends View {
             paint.setTypeface(android.graphics.Typeface.create("sans-serif", 0));
             paint.setTextSize(dp(10));
             paint.setColor(0xff8199ad);
-            canvas.drawText("\u4ec5\u5728\u6295\u5c4f\u5361\u4f4f\u65f6\u4f7f\u7528\uff0c\u4e0d\u5f71\u54cd\u81ea\u52a8\u8fde\u63a5", cx, addressBox.bottom + dp(20), paint);
+            canvas.drawText("Jika koneksi macet, buka alamat ini di Safari pada iPhone.", cx, addressBox.bottom + dp(20), paint);
         } else {
             paint.setTextSize(dp(13));
             paint.setColor(0xffa4b6c7);

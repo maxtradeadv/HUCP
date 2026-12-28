@@ -55,6 +55,14 @@ class LocalMfiAuthenticationClient private constructor(
                 encodedKey.fill(0)
             }
             val certificate = readBounded(File(directory, "certificate.p7b"))
+            return fromProvider(privateKey, certificate, onSignature)
+        }
+
+        /** The key may be non-exportable, e.g. an Android KeyChain handle. */
+        internal fun fromProvider(
+            privateKey: PrivateKey, certificate: ByteArray, onSignature: (Int) -> Unit = {},
+        ): LocalMfiAuthenticationClient {
+            require(certificate.size in 1..MAX_FILE_BYTES)
             val certificates = CertificateFactory.getInstance("X.509")
                 .generateCertificates(certificate.inputStream())
             require(certificates.size == 1) { "Expected one accessory certificate" }

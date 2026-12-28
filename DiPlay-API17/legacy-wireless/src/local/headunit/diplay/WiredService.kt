@@ -1195,7 +1195,7 @@ class WiredService:Service() {
  }
  private fun wifiHandoffFailure(detail:String,cause:IOException):IOException {
   if(useP2p)return IOException("P2P_CONNECTION_FAILED ${detail}请保持 iPhone 的蓝牙和 Wi-Fi 已开启，并提交日志。",cause)
-  return IOException("WIFI_CHECK_SETTINGS ${detail}请确认车载热点仍开启，可在 iPhone 上手动加入该热点后重试。",cause)
+  return IOException("WIFI_CHECK_SETTINGS ${detail}Pastikan hotspot HU aktif dan sambungkan iPhone ke hotspot tersebut.",cause)
  }
   override fun onCreate(){
    super.onCreate()
@@ -1473,6 +1473,8 @@ class WiredService:Service() {
     if(started>=peerDeadline)break
     if(btStack.tryRememberedPeer(phone,peerDeadline-started))return@selectReachablePhone true
     finalFailure=btStack.lastRememberedFailure()
+    if(singlePassivePeer && finalFailure?.stage=="outbound_auth_failed" && finalFailure.status==6)
+     throw IOException("HU_BT_KEY_MISSING",finalFailure)
     val retryMs=finalFailure?.let{
      WirelessPhoneReconnect.retryDelayMs(it.stage,it.status,true,retries,SystemClock.elapsedRealtime()-started)
     }?:0L
@@ -1534,20 +1536,20 @@ class WiredService:Service() {
   val scanStatus=btStack.getScanEnableStatus()
   val inquiryScan=btStack.isScanEnableKnown()&&(scanMode and 1)!=0
   val pageScan=btStack.isScanEnableKnown()&&(scanMode and 2)!=0
-  try{MainActivity.record(this,"USB_BT_HCI",JSONObject().put("stage","discoverability_check").put("deviceVid",currentBt.vendorId).put("devicePid",currentBt.productId).put("firmwareSetupExpected",rtlFirmwareCandidate).put("realtekSetupSelected",btStack.isRealtekSetupSelected()).put("scanReadbackKnown",btStack.isScanEnableKnown()).put("scanEnable",scanMode).put("commandStatus",scanStatus).put("inquiryScanConfirmed",inquiryScan).put("pageScanConfirmed",pageScan).put("discoverableConfirmed",scanConfirmed).put("scanReadbackSkipped",ats2851).put("scanWriteFallbackUsed",scanWriteFallback).put("scanEnableRequested",btStack.getScanEnableRequested()).put("scanEnableUsbSubmitKnown",btStack.isScanEnableUsbSubmitKnown()).put("scanEnableUsbSubmitResult",btStack.getScanEnableUsbSubmitResult()).put("scanEnableWriteKnown",btStack.isScanEnableWriteKnown()).put("scanEnableWriteStatus",btStack.getScanEnableWriteStatus()).put("scanEnableWriteAccepted",scanWriteAccepted).put("attempt",btStack.getScanEnableWriteCount()).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
+  try{MainActivity.record(this,"USB_BT_HCI",JSONObject().put("stage","discoverability_check").put("eirWriteStatus",btStack.getEirWriteStatus()).put("deviceVid",currentBt.vendorId).put("devicePid",currentBt.productId).put("firmwareSetupExpected",rtlFirmwareCandidate).put("realtekSetupSelected",btStack.isRealtekSetupSelected()).put("scanReadbackKnown",btStack.isScanEnableKnown()).put("scanEnable",scanMode).put("commandStatus",scanStatus).put("inquiryScanConfirmed",inquiryScan).put("pageScanConfirmed",pageScan).put("discoverableConfirmed",scanConfirmed).put("scanReadbackSkipped",ats2851).put("scanWriteFallbackUsed",scanWriteFallback).put("scanEnableRequested",btStack.getScanEnableRequested()).put("scanEnableUsbSubmitKnown",btStack.isScanEnableUsbSubmitKnown()).put("scanEnableUsbSubmitResult",btStack.getScanEnableUsbSubmitResult()).put("scanEnableWriteKnown",btStack.isScanEnableWriteKnown()).put("scanEnableWriteStatus",btStack.getScanEnableWriteStatus()).put("scanEnableWriteAccepted",scanWriteAccepted).put("attempt",btStack.getScanEnableWriteCount()).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
   if(!scanConfirmed&&!scanWriteFallback){
    val scanDescription=if(btStack.isScanEnableKnown())"mode=$scanMode inquiryScan=$inquiryScan pageScan=$pageScan status=$scanStatus" else "readback=unavailable status=$scanStatus"
    throw IOException("USB Bluetooth controller did not confirm pairing visibility ($scanDescription); stopped before the 120-second iPhone wait. Check the USB adapter ID/HCI manufacturer and firmware initialization.")
   }
   val manufacturer=btStack.controllerManufacturer
   val hciVersion=btStack.controllerHciVersion
-  if(carplayDiscovery)note("PAIRING_CARPLAY","请在 iPhone「设置 → 通用 → CarPlay 车载」中选择 ${MainActivity.bluetoothName(this)}。")
+  if(carplayDiscovery)note("PAIRING_CARPLAY","Di iPhone, buka Pengaturan → Umum → CarPlay dan pilih ${MainActivity.bluetoothName(this)}.")
   else if(scanConfirmed)note("PAIRING","HCI readback confirms inquiry+page scan enabled; controller manufacturer code=$manufacturer, HCI version=$hciVersion. Open iPhone Settings > Bluetooth and pair using the configured adapter name.")
   else note("PAIRING","ATS2851 accepted the inquiry+page scan command; this controller does not provide the readback used for independent confirmation. Pairing is continuing. Open iPhone Settings > Bluetooth now and pair using the configured adapter name.")
   val remaining=WirelessPhoneReconnect.selectionTimeRemainingMs(
    requestStartedAt,SystemClock.elapsedRealtime()).coerceAtMost(120000L)
   if(remaining<=0L||!btStack.awaitRfcomm(remaining))throw IOException(
-   "未收到 iPhone 的 CarPlay 连接。首次配对时，请在 iPhone 的「设置 → 通用 → CarPlay 车载」确认车机。")
+   "Belum ada permintaan dari iPhone. Pilih DiPlay-HU di Pengaturan → Umum → CarPlay.")
  }
  private fun prepareWirelessNetwork():HybridNetworkSnapshot{
   if(!useP2p)return prepareSoftAp()
@@ -1772,7 +1774,7 @@ class WiredService:Service() {
    throw error
   }
   if(!iap2Ready){
-   val error=IOException("已连接 iPhone 蓝牙，但 iAP2 握手未完成。")
+   val error=IOException("Bluetooth tersambung, tetapi iAP2 belum siap.")
    if(tryAlternatePhone(error,"iap2_setup",hotspot))return
    throw error
   }
@@ -1803,7 +1805,14 @@ class WiredService:Service() {
   note("WIFI_READY",if(useP2p)"Wi-Fi Direct 局域网已就绪，正在准备无线投屏。" else "车载热点已就绪，正在准备无线投屏。")
   phase("mfi_identity")
   val store=tracedPreparation("airplay_identity_store"){ConnectionPrewarm.identityStore(this)}
-  val auth=tracedPreparation("mfi_authenticator"){VerifiedMfiCache.get(this,{log("MFI","challenge signed bytes=$it")}){failure->recordPreparation("mfi_authenticator_retry","retry",0,failure)}}
+  val auth=try {
+   tracedPreparation("mfi_authenticator"){VerifiedMfiCache.get(this,{log("MFI","challenge signed bytes=$it")}){failure->recordPreparation("mfi_authenticator_retry","retry",0,failure)}}
+  } catch(interrupted:InterruptedException) {
+   throw interrupted
+  } catch(unavailable:Exception) {
+   phase("mfi_unavailable")
+   throw IOException("HU_MFI_UNAVAILABLE",unavailable)
+  }
   val identity=tracedPreparation("airplay_identity"){store.identity()}
   val accessoryMac=wifi.macAddress
   val hybridBluetoothMac=dongleMac
@@ -2250,9 +2259,9 @@ class WiredService:Service() {
  }
  private fun validateVehicleHotspot(snapshot:HybridNetworkSnapshot):HybridNetworkSnapshot{
   if(snapshot.ssid.toByteArray(Charsets.UTF_8).size>32)
-   throw IOException("WIFI_CHECK_SETTINGS 车载热点名称超过 32 个 UTF-8 字节。")
+   throw IOException("WIFI_CHECK_SETTINGS Nama hotspot HU melebihi 32 byte.")
   if(!snapshot.credential.available)
-   throw IOException("WIFI_CHECK_SETTINGS 请在 DiPlay 的「车载热点」中核对系统热点口令。")
+   throw IOException("WIFI_CHECK_SETTINGS Periksa kata sandi di menu Hotspot HU.")
   return snapshot
  }
  private fun currentWirelessBinding(snapshot:HybridNetworkSnapshot,verifyIpv6:Boolean):HybridNetworkSnapshot{
@@ -2264,7 +2273,7 @@ class WiredService:Service() {
   return try{currentWirelessBinding(snapshot,verifyIpv6)}catch(error:IOException){
    recordStartupStep("wifi_binding_changed","phone_projection_start","hotspot_changed_after_airplay_bind")
    if(useP2p)throw IOException("P2P_CONNECTION_FAILED Wi-Fi Direct 局域网的接口或地址已变化，请停止连接后重试。",error)
-   throw IOException("WIFI_CHECK_SETTINGS 车载热点的地址或配置已变化，请核对车机热点后重试。",error)
+   throw IOException("WIFI_CHECK_SETTINGS Konfigurasi hotspot HU berubah. Periksa lalu coba lagi.",error)
   }
  }
  private fun awaitVehicleHotspot(timeoutMs:Long):HybridNetworkSnapshot{
@@ -2272,7 +2281,7 @@ class WiredService:Service() {
   while(!closed){
    try{
     val snapshot=HybridNetwork.requireConnected(this)
-    if(!snapshot.credential.available)throw IOException("WIFI_CHECK_SETTINGS 请在 DiPlay 的「车载热点」中核对系统热点口令。")
+    if(!snapshot.credential.available)throw IOException("WIFI_CHECK_SETTINGS Periksa kata sandi di menu Hotspot HU.")
     log("HYBRID_WIFI","stage=ap_ready_before_bluetooth elapsedMs=${SystemClock.elapsedRealtime()-startedAt} ssidConfigured=true interfaceName=${snapshot.interfaceName} localAddress=${snapshot.localAddress.hostAddress}")
     return snapshot
    }catch(error:IllegalStateException){
@@ -2288,7 +2297,7 @@ class WiredService:Service() {
    }
   }
   if(closed)throw IOException("等待车载热点时连接已停止。")
-  throw IOException("WIFI_CHECK_SETTINGS 车载热点尚未就绪，请开启热点后重试。",lastError)
+  throw IOException("WIFI_CHECK_SETTINGS Hotspot HU belum siap. Aktifkan lalu coba lagi.",lastError)
  }
  private fun shutdown(userRequested:Boolean=false){
   val owned:List<Closeable>
