@@ -88,11 +88,11 @@ object LegacyCarHotspot {
         onState: (String) -> Unit,
     ): HybridNetworkSnapshot {
         if (!isAutoStartEnabled(context)) {
-            throw LegacyCarHotspotException("ap_auto_disabled", "自动开启车载热点未启用。")
+            throw LegacyCarHotspotException("ap_auto_disabled", "Hotspot otomatis dinonaktifkan.")
         }
         val app = context.applicationContext ?: context
         val manager = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: throw LegacyCarHotspotException("wifi_service_unavailable", "系统 Wi-Fi 服务尚未就绪。")
+            ?: throw LegacyCarHotspotException("wifi_service_unavailable", "Layanan Wi-Fi HU belum siap.")
         return prepare(SystemPlatform(app, manager), timeoutMs, cancelled, onState, recovering) readReady@{
             val snapshot = try {
                 HybridNetwork.requireConnected(app)
@@ -132,13 +132,13 @@ object LegacyCarHotspot {
 
         fun checkRunning(waitingForStop: Boolean = false) {
             if (cancelled() || Thread.currentThread().isInterrupted) {
-                throw LegacyCarHotspotException("ap_cancelled", "已停止准备车载热点。")
+                throw LegacyCarHotspotException("ap_cancelled", "Persiapan hotspot HU dihentikan.")
             }
             if (platform.now() >= deadline) {
                 if (waitingForStop) {
-                    throw LegacyCarHotspotException("ap_stop_timeout", "系统未能及时关闭旧车载热点。")
+                    throw LegacyCarHotspotException("ap_stop_timeout", "Sistem belum menutup hotspot lama.")
                 }
-                throw LegacyCarHotspotException("ap_start_timeout", "车载热点未能及时获取本地地址，请检查系统热点。")
+                throw LegacyCarHotspotException("ap_start_timeout", "Hotspot HU belum mendapat alamat. Periksa pengaturan hotspot.")
             }
         }
 
@@ -160,7 +160,7 @@ object LegacyCarHotspot {
                     onState("ap_station_disabling")
                     checkRunning()
                     if (!platform.setStationEnabled(false)) {
-                        throw LegacyCarHotspotException("ap_station_disable_rejected", "系统未能从 Wi-Fi 客户端切换到车载热点。")
+                        throw LegacyCarHotspotException("ap_station_disable_rejected", "Sistem gagal beralih dari mode klien Wi-Fi ke hotspot HU.")
                     }
                     stationDisabledByApp = true
                 }
@@ -205,7 +205,7 @@ object LegacyCarHotspot {
                     onState("ap_radio_conflict_restarting")
                     checkRunning()
                     if (!platform.setApEnabled(false)) {
-                        throw LegacyCarHotspotException("ap_conflict_stop_failed", "系统拒绝重建冲突的车载热点。")
+                        throw LegacyCarHotspotException("ap_conflict_stop_failed", "Sistem menolak membuat ulang hotspot yang bentrok.")
                     }
                     while (!canStartAp(platform.apState())) waitForStateChange()
                     if (!stopStation()) throw stationStillOn()
@@ -223,7 +223,7 @@ object LegacyCarHotspot {
                     checkRunning()
                     requireStationDisabled()
                     if (!platform.setApEnabled(true)) {
-                        throw LegacyCarHotspotException("ap_start_rejected", "系统拒绝自动开启车载热点。")
+                        throw LegacyCarHotspotException("ap_start_rejected", "Sistem menolak menyalakan hotspot HU otomatis.")
                     }
                     enableRequested = true
                     onState("ap_enable_requested")
@@ -255,18 +255,18 @@ object LegacyCarHotspot {
                     }
                     AP_ENABLING -> apBeganEnabling = true
                     AP_FAILED -> if (!enableRequested || apBeganEnabling || platform.now() - requestedAt >= AP_REQUEST_GRACE_MS) {
-                        throw LegacyCarHotspotException("ap_system_failed", "系统启动热点失败，请检查车机热点设置。")
+                        throw LegacyCarHotspotException("ap_system_failed", "Hotspot gagal menyala. Periksa pengaturan hotspot HU.")
                     }
-                    AP_DISABLING -> throw LegacyCarHotspotException("ap_stopped", "系统已关闭车载热点。")
+                    AP_DISABLING -> throw LegacyCarHotspotException("ap_stopped", "Sistem mematikan hotspot HU.")
                     AP_DISABLED -> if (!enableRequested || platform.now() - requestedAt >= AP_REQUEST_GRACE_MS) {
-                        throw LegacyCarHotspotException("ap_stopped", "系统已关闭车载热点。")
+                        throw LegacyCarHotspotException("ap_stopped", "Sistem mematikan hotspot HU.")
                     }
                 }
                 waitForStateChange()
             }
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw LegacyCarHotspotException("ap_cancelled", "已停止准备车载热点。", interrupted)
+            throw LegacyCarHotspotException("ap_cancelled", "Persiapan hotspot HU dihentikan.", interrupted)
         } finally {
             if (!ready && (enableRequested || stationDisabledByApp)) {
                 val restored = rollback(platform, enableRequested, stationDisabledByApp)
@@ -280,10 +280,10 @@ object LegacyCarHotspot {
     private fun isActiveOrStarting(state: Int): Boolean = state == AP_ENABLING || state == AP_ENABLED
 
     private fun apUnavailable() =
-        LegacyCarHotspotException("ap_state_unavailable", "车载热点当前无法开启，请检查系统热点设置。")
+        LegacyCarHotspotException("ap_state_unavailable", "Hotspot HU belum bisa dinyalakan. Periksa pengaturan hotspot.")
 
     private fun stationStillOn() =
-        LegacyCarHotspotException("ap_station_not_disabled", "车机 Wi-Fi 客户端尚未确认关闭，请先关闭 Wi-Fi，再开启车载热点。")
+        LegacyCarHotspotException("ap_station_not_disabled", "Wi-Fi HU masih dalam mode klien. Matikan Wi-Fi sebelum mengaktifkan hotspot.")
 
     private fun rollback(platform: Platform, ownsApRequest: Boolean, restoreStation: Boolean): Boolean {
         val wasInterrupted = Thread.interrupted()
@@ -327,18 +327,18 @@ object LegacyCarHotspot {
 
         override fun validateStartup() {
             if (context.checkCallingOrSelfPermission(android.Manifest.permission.CHANGE_WIFI_STATE) != PackageManager.PERMISSION_GRANTED) {
-                throw LegacyCarHotspotException("ap_permission_missing", "DiPlay 无权改变车机 Wi-Fi 状态，请在系统设置中开启热点。")
+                throw LegacyCarHotspotException("ap_permission_missing", "DiPlay tidak punya izin untuk mengubah Wi-Fi HU. Aktifkan hotspot di pengaturan sistem.")
             }
             if (Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0) {
-                throw LegacyCarHotspotException("ap_airplane_mode", "车机处于飞行模式，请关闭飞行模式后重试。")
+                throw LegacyCarHotspotException("ap_airplane_mode", "Matikan mode pesawat di HU lalu coba lagi.")
             }
             // Discover the mutator only when we need to enable AP, before switching off station Wi-Fi.
             apControl = try {
                 manager.javaClass.getMethod("setWifiApEnabled", WifiConfiguration::class.java, Boolean::class.javaPrimitiveType)
             } catch (failure: NoSuchMethodException) {
-                throw LegacyCarHotspotException("ap_api_unavailable", "系统不支持自动开启车载热点。", failure)
+                throw LegacyCarHotspotException("ap_api_unavailable", "Sistem tidak mendukung hotspot otomatis.", failure)
             } catch (failure: SecurityException) {
-                throw LegacyCarHotspotException("ap_api_unavailable", "无法访问车机热点控制。", failure)
+                throw LegacyCarHotspotException("ap_api_unavailable", "Kontrol hotspot HU tidak tersedia.", failure)
             }
             val setup = try {
                 HybridNetwork.readConfiguredWifiSetup(context)
@@ -352,13 +352,13 @@ object LegacyCarHotspot {
             operation()
         } catch (failure: Exception) {
             val cause = (failure as? InvocationTargetException)?.targetException ?: failure
-            throw LegacyCarHotspotException("ap_system_call_failed", "调用车机 Wi-Fi 服务失败，请检查系统热点设置。", cause)
+            throw LegacyCarHotspotException("ap_system_call_failed", "Layanan Wi-Fi HU gagal. Periksa pengaturan hotspot.", cause)
         }
     }
 
     private fun missingPassphrase() =
-        LegacyCarHotspotException("ap_passphrase_missing", "请在 DiPlay 的「车载热点」中填写当前热点口令。")
+        LegacyCarHotspotException("ap_passphrase_missing", "Masukkan kata sandi hotspot di menu Hotspot HU pada DiPlay.")
 
     private fun configurationFailure(failure: HybridHotspotException) =
-        LegacyCarHotspotException(failure.reason, "请在车机系统设置中检查热点名称、加密和口令。", failure)
+        LegacyCarHotspotException(failure.reason, "Periksa nama, keamanan, dan kata sandi hotspot di pengaturan HU.", failure)
 }

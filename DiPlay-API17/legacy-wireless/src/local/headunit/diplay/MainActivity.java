@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
   LinearLayout statusLine=new LinearLayout(this);statusLine.setGravity(Gravity.CENTER_VERTICAL);View statusDot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setColor(0xff38c7df);dotBg.setShape(GradientDrawable.OVAL);statusDot.setBackgroundDrawable(dotBg);LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(9),dp(9));dotLp.rightMargin=dp(10);statusLine.addView(statusDot,dotLp);
   status=new TextView(this);status.setTextSize(16);status.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));status.setTextColor(0xffe6f0f8);status.setText("Menunggu iPhone");statusLine.addView(status);statusCard.addView(statusLine);
   boolean wifiDirect = prefersWifiDirect();
-  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"Mode otomatis mengutamakan Wi-Fi Direct.":"Sambungkan iPhone ke hotspot HU lalu tekan Hubungkan.");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
+  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"Mode otomatis mengutamakan Wi-Fi Direct.":"Tekan Hubungkan, lalu pilih DiPlay-HU di CarPlay. Aktifkan hotspot HU untuk proyeksi.");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
    button(root,PanelAction.CONNECT,"Hubungkan",new Runnable(){public void run(){requestManualConnection();}});
   button(root,PanelAction.STOP,"Putuskan",new Runnable(){public void run(){stopConnection();}});
   hotspotSettingsButton=button(root,"Hotspot HU",new Runnable(){public void run(){showHotspotPassphraseDialog();}});
@@ -1405,6 +1405,15 @@ public class MainActivity extends Activity {
    return;
   }
   setForceSoftAp(preferredHotspot());
+  UsbManager manager = (UsbManager) getSystemService(Context.USB_SERVICE);
+  List<UsbDevice> adapters = UsbBluetoothProbe.candidates(manager);
+  for (UsbDevice adapter : adapters) {
+   if (UsbBluetoothProbe.usesBundledRtl8761BuFirmware(adapter.getVendorId(), adapter.getProductId())) {
+    // Hotspot configuration is checked by the service after Bluetooth pairing on CM390.
+    enqueueManualConnection();
+    return;
+   }
+  }
   checkWifiSetup(WifiPurpose.CONNECT);
  }
 
@@ -1681,6 +1690,8 @@ public class MainActivity extends Activity {
  }
  private static String connectionFailureSummary(String message) {
   if (message == null) return "Koneksi gagal. Lihat Diagnostik koneksi.";
+  if (message.contains("HU_BT_SCAN_UNCONFIRMED")) return "CM390 belum mengonfirmasi mode penemuan. Periksa Diagnostik koneksi.";
+  if (message.contains("HU_BT_PAIRING_TIMEOUT")) return "Waktu pemasangan habis. Tekan Hubungkan dan pilih DiPlay-HU di CarPlay pada iPhone.";
   if (message.contains("AuthenticationFailed")) return "iPhone menolak autentikasi aksesori MFi.";
   if (message.contains("iAP2")) return "Negosiasi iAP2 belum selesai. Periksa koneksi iPhone.";
   if (message.contains("HCI")) return "CM390 belum siap. Periksa izin USB dan pasang kembali adaptor.";

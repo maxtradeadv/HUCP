@@ -70,13 +70,13 @@ internal object VehicleMobileData {
             if (!platform.settingEnabled() && !platform.hasActiveMobileNetwork()) return
             val remaining = deadline - platform.now()
             if (remaining <= 0L) {
-                throw LegacyCarHotspotException("mobile_data_disconnect_timeout", "车机移动网络未确认断开。可在系统中手动关闭移动数据，或关闭此连接选项后重试。")
+                throw LegacyCarHotspotException("mobile_data_disconnect_timeout", "Data seluler HU belum terputus. Matikan data di pengaturan atau nonaktifkan opsi ini lalu coba lagi.")
             }
             platform.sleep(minOf(CHECK_INTERVAL_MS, remaining))
         }
     }
 
     private fun unavailable(cause: Throwable? = null) = LegacyCarHotspotException(
-        "mobile_data_switch_unavailable", "车机无法自动关闭移动数据。可在系统中手动关闭，或关闭此连接选项后重试。", cause,
+        "mobile_data_switch_unavailable", "HU gagal mematikan data seluler otomatis. Matikan data di pengaturan atau nonaktifkan opsi ini lalu coba lagi.", cause,
     )
 }

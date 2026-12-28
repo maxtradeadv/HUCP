@@ -468,13 +468,13 @@ class WiredService:Service() {
 
  private fun identityRepairFailure(cause:IOException):IOException = when(identityFailure){
   WirelessPhoneReconnect.ControllerDecision.UNVERIFIED ->
-   IOException("iPhone 未完成 AirPlay 配对验证。请在手机上确认系统的 CarPlay 授权提示。",cause)
+   IOException("Verifikasi pasangan AirPlay belum selesai. Konfirmasikan izin CarPlay di iPhone.",cause)
   WirelessPhoneReconnect.ControllerDecision.OTHER_PHONE ->
-   IOException("当前投屏身份与蓝牙连接的 iPhone 不一致。",cause)
+   IOException("Identitas proyeksi berbeda dari iPhone yang terhubung lewat Bluetooth.",cause)
   WirelessPhoneReconnect.ControllerDecision.TRANSPORT_ADDRESS_MISMATCH ->
-   IOException("CarPlay 投屏设备地址与当前通过蓝牙接入的 iPhone 不一致。",cause)
+   IOException("Alamat perangkat proyeksi CarPlay berbeda dari iPhone yang terhubung lewat Bluetooth.",cause)
   WirelessPhoneReconnect.ControllerDecision.SAVED_BINDING_MISMATCH ->
-   IOException("当前投屏身份与保存的 iPhone 绑定不一致，未能完成自动验证。",cause)
+   IOException("Identitas proyeksi berbeda dari pasangan iPhone yang tersimpan.",cause)
   else -> cause
  }
 
@@ -584,7 +584,7 @@ class WiredService:Service() {
   }
   // Callback and accepted TCP sessions take resourceLock, so no pending peer can use the old queue.
   sink?.resetProjectionStream()
-  note("WIFI_RECOVERING",if(useP2p)"正在通过 Wi-Fi Direct 恢复原 iPhone 的连接" else "正在通过车载热点恢复原 iPhone 的连接")
+  note("WIFI_RECOVERING",if(useP2p)"Memulihkan koneksi iPhone melalui Wi-Fi Direct." else "Memulihkan koneksi iPhone melalui hotspot HU.")
   recordRuntimeLink("wifi_reconnect_started","same_controller=true hotspotReopened=$hotspotReopened")
   watchdog.schedule({
    synchronized(resourceLock){
@@ -597,14 +597,14 @@ class WiredService:Service() {
  private fun failWifiRecovery(reason:String){
   wifiHandoff?.cancelPhoneResume()
   recordRuntimeLink("wifi_reconnect_fallback","reason=$reason")
-  fail(IOException("iPhone 投屏连接需要通过蓝牙重新建立"),"wireless_ip_reconnect",allowRuntimeRetry=true)
+  fail(IOException("Koneksi CarPlay perlu dibuka kembali melalui Bluetooth."),"wireless_ip_reconnect",allowRuntimeRetry=true)
  }
 
  private fun finishWifiRecovery(result:String){
   wifiRecovery=null
   wifiHandoff?.cancelPhoneResume()
   recordRuntimeLink("wifi_reconnect_complete","result=$result")
-  note("VIDEO_READY",if(useP2p)"原 iPhone 已重新连接 Wi-Fi Direct" else "原 iPhone 已重新连接车载热点")
+  note("VIDEO_READY",if(useP2p)"iPhone tersambung kembali ke Wi-Fi Direct." else "iPhone tersambung kembali ke hotspot HU.")
  }
 
  private fun recordRuntimeLink(stage:String,summary:String) {
@@ -645,7 +645,7 @@ class WiredService:Service() {
   lastHotspotRepairAt=now
   recordRuntimeLink("hotspot_reopen_started","same_controller=true")
   captureRuntimeHotspot("hotspot_reopen_started",previous.remoteAddress)
-  note("WIFI_RECOVERING","正在恢复车载热点")
+  note("WIFI_RECOVERING","Memulihkan hotspot HU.")
   connectingWorkers.incrementAndGet()
   val worker=Thread({
    try{
@@ -686,7 +686,7 @@ class WiredService:Service() {
   watchdog.schedule({synchronized(resourceLock){
    if(!closed&&hotspotRepair===repair&&repair.restoredAtNs==0L){
     recordRuntimeLink("hotspot_reopen_fallback","reason=worker_timeout")
-    fail(IOException("恢复车载热点超时"),"wireless_hotspot_reopen",allowRuntimeRetry=true)
+    fail(IOException("Waktu pemulihan hotspot HU habis."),"wireless_hotspot_reopen",allowRuntimeRetry=true)
    }
   }},LegacyCarHotspot.RECOVERY_AP_STOP_TIMEOUT_MS+HOTSPOT_REOPEN_LIMIT_MS+2500L,TimeUnit.MILLISECONDS)
   return true
@@ -725,7 +725,7 @@ class WiredService:Service() {
     runtimeHealth.begin(System.nanoTime())
     recordRuntimeLink("hotspot_original_session_resumed","durationMs=${SystemClock.elapsedRealtime()-repair.startedAt}")
     requestRecoveryKeyFrame(previous,repair.restoredAtNs)
-    note("VIDEO_READY","已恢复车载热点和原投屏会话")
+    note("VIDEO_READY","Hotspot dan sesi proyeksi berhasil dipulihkan.")
     return
    }
    if(repair.mayKeepOriginal&&SystemClock.elapsedRealtime()<repair.proofUntilMs)return
@@ -817,13 +817,13 @@ class WiredService:Service() {
       watchdog.schedule({
        synchronized(resourceLock){
         if(!closed&&session===active&&closingStalledSession===active){
-         fail(IOException("投屏旧会话未及时释放"),"wireless_stalled_session_cleanup",
+         fail(IOException("Sesi proyeksi lama belum ditutup."),"wireless_stalled_session_cleanup",
           allowRuntimeRetry=true,runtimeSummary=summary)
         }
        }
       },2500L,TimeUnit.MILLISECONDS)
      }else if(!active.isClosingNormally){
-      fail(IOException("iPhone 投屏连接无响应"),"wireless_liveness_timeout",
+      fail(IOException("Sesi CarPlay iPhone tidak merespons."),"wireless_liveness_timeout",
        allowRuntimeRetry=true,runtimeSummary=summary)
      }
     }
@@ -961,7 +961,7 @@ class WiredService:Service() {
    if(!videoReady){
     phase("first_video")
     if(firstFrameWatch==null)firstFrameWatch=watchdog.scheduleWithFixedDelay(::checkFirstFrame,1,1,TimeUnit.SECONDS)
-    note("AIRPLAY_ACTIVE","CarPlay协议会话已建立，等待画面和声音")
+    note("AIRPLAY_ACTIVE","Sesi CarPlay aktif. Menunggu gambar dan suara.")
    }
   }}
   override fun onVideoFrameRendered(session:AirPlaySession){
@@ -991,7 +991,7 @@ class WiredService:Service() {
     },session.remoteAddress)
     if(session.isClosingNormally){
      val wifi=runtimeHotspot
-     if(wifi!=null&&tryAlternatePhone(IOException("当前 iPhone 已结束投屏"),"phone_ended_projection",wifi,
+     if(wifi!=null&&tryAlternatePhone(IOException("iPhone mengakhiri proyeksi."),"phone_ended_projection",wifi,
        afterProjection=true))return
      shutdown();return
     }
@@ -1006,12 +1006,12 @@ class WiredService:Service() {
      fail(IOException("protocol failure"),"airplay_session_protocol")
      return
     }
-    note("AIRPLAY_ENDED","手机会话已结束")
+    note("AIRPLAY_ENDED","Sesi iPhone berakhir.")
     runCatching{watchdog.schedule({
      synchronized(resourceLock){
       if(!closed&&sessionGeneration==endedGeneration&&this@WiredService.session==null){
        if(lostTransport){
-        val failure=IOException("iPhone 投屏控制连接已断开")
+        val failure=IOException("Kanal kontrol proyeksi iPhone terputus.")
         val wifi=runtimeHotspot
         // When the current projection drops, Bluetooth must try the same confirmed phone first
         // if its fast Wi-Fi recovery could not start. The bonded probe can then advance to others.
@@ -1194,7 +1194,7 @@ class WiredService:Service() {
   true
  }
  private fun wifiHandoffFailure(detail:String,cause:IOException):IOException {
-  if(useP2p)return IOException("P2P_CONNECTION_FAILED ${detail}请保持 iPhone 的蓝牙和 Wi-Fi 已开启，并提交日志。",cause)
+  if(useP2p)return IOException("P2P_CONNECTION_FAILED ${detail} Pastikan Bluetooth dan Wi-Fi iPhone aktif. Lihat Diagnostik koneksi.",cause)
   return IOException("WIFI_CHECK_SETTINGS ${detail}Pastikan hotspot HU aktif dan sambungkan iPhone ke hotspot tersebut.",cause)
  }
   override fun onCreate(){
@@ -1344,7 +1344,7 @@ class WiredService:Service() {
    .put("elapsedMs",SystemClock.elapsedRealtime()-bornAt).put("requestedFps",selectedFps)
    .put("width",projectionConfig.width).put("height",projectionConfig.height))}catch(_:Exception){}
   log("CONNECT_BUILD",runCatching{packageManager.getPackageInfo(packageName,0).versionName}.getOrDefault("unknown"))
-  note("CONNECT_START",if(useP2p)"正在准备 Wi-Fi Direct 局域网和 USB 蓝牙" else "正在检查车载热点并准备 USB 蓝牙")
+  note("CONNECT_START",if(useP2p)"Menyiapkan USB Bluetooth dan Wi-Fi Direct." else "Menyiapkan USB Bluetooth dan hotspot HU.")
   log("HYBRID_TRANSPORT","transportMode=${wirelessTransportMode()} sdk=${Build.VERSION.SDK_INT} nativeNcmUsed=false vpnUsed=false donglePresent=${usbBtDevice!=null}")
   watchdog.schedule({synchronized(resourceLock){
    if(closed||videoReady)return@synchronized
@@ -1355,7 +1355,7 @@ class WiredService:Service() {
     // Once audio is confirmed, leave the separate visible first-frame watchdog in charge.
    }else fail(IOException("startup timeout"),"startup_watchdog")
   }},180,TimeUnit.SECONDS)
-  val notification=Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("DiPlay CarPlay").setContentText("正在连接，可在应用内停止").build();startForeground(1702,notification)
+  val notification=Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("DiPlay CarPlay").setContentText("Menghubungkan CarPlay. Tekan Putuskan di aplikasi untuk berhenti.").build();startForeground(1702,notification)
   i?.getStringArrayListExtra(MainActivity.EXTRA_UNAVAILABLE_IPHONES).orEmpty()
    .filter(WirelessPhoneReconnect::isBluetoothAddress).mapTo(unavailablePhones){it.uppercase(Locale.US)}
   coldHandoffRetryPeer=i?.getStringExtra(MainActivity.EXTRA_COLD_HANDOFF_PEER)
@@ -1381,7 +1381,7 @@ class WiredService:Service() {
    while(surface?.isValid!=true){
     check()
     val remaining=deadline-SystemClock.elapsedRealtime()
-    if(remaining<=0L)throw IOException("等待车机投屏画面窗口超时。")
+    if(remaining<=0L)throw IOException("Waktu tunggu layar proyeksi HU habis.")
     projectionSurfaceSignal.wait(remaining)
    }
   }
@@ -1435,16 +1435,16 @@ class WiredService:Service() {
 
  private fun connectDiscoveredPhone(btStack:UsbBtHostStack,source:String):String{
   phase("bluetooth_phone_inquiry")
-  note("BT_PHONE_INQUIRY","正在自动识别 iPhone。首次配对时，请打开 iPhone 的「设置 → 蓝牙」并确认系统配对请求。")
+  note("BT_PHONE_INQUIRY","Mencari iPhone. Saat pertama memasangkan, buka Pengaturan → Bluetooth di iPhone dan setujui permintaan pemasangan.")
   recordPhoneConnection("active_inquiry_requested",source=source)
   val inquiryMs=WirelessPhoneReconnect.selectionTimeRemainingMs(
    requestStartedAt,SystemClock.elapsedRealtime()).coerceAtMost(22000L)
-  if(inquiryMs<1280L)throw IOException("自动连接 iPhone 已超过等待时间。")
+  if(inquiryMs<1280L)throw IOException("Waktu pencarian iPhone habis.")
   val found=btStack.discoverPhones(inquiryMs)
   val candidate=WirelessPhoneReconnect.discoveredCandidate(found.map{it.address to it.name},
    unavailablePhones,allowUnidentified=!bootAutoConnect&&!runtimeReconnect&&bondedPhonesForRetry.isEmpty())
   recordPhoneConnection("active_inquiry_results",found.size,if(candidate==null)"no_safe_candidate" else "automatic_candidate")
-  if(candidate==null)throw IOException("暂未识别到可配对的 iPhone。首次配对时，请在手机上打开蓝牙设置。")
+  if(candidate==null)throw IOException("iPhone belum ditemukan. Buka pengaturan Bluetooth di iPhone.")
   val remainingMs=WirelessPhoneReconnect.selectionTimeRemainingMs(
    requestStartedAt,SystemClock.elapsedRealtime()).coerceAtMost(45000L)
   // Pair at most one new phone per request. Non-bonded ACL disconnect is not confirmed
@@ -1456,7 +1456,7 @@ class WiredService:Service() {
                             allowIncoming:Boolean,extendedProbe:Boolean):String?{
   if(phones.isEmpty())return null
   phase("bluetooth_phone_connect")
-  note("BT_PHONE_RECONNECT","正在自动回连已配对的 iPhone。")
+  note("BT_PHONE_RECONNECT","Menghubungkan kembali iPhone yang pernah dipasangkan.")
   val singlePassivePeer=allowIncoming&&phones.size==1
   val limitMs=if(singlePassivePeer){if(extendedProbe)15000L else 4500L}else 45000L
   return WirelessPhoneReconnect.selectReachablePhone(
@@ -1487,7 +1487,7 @@ class WiredService:Service() {
    // tryRememberedPeer only returns false after its worker terminates. A failed ACL
    // cleanup or controller-wide I/O error throws and must not page another phone.
    if(finalFailure!=null&&!tryNextPhone(finalFailure)){
-    throw IOException("已配对的 iPhone 未能完成蓝牙连接。",finalFailure)
+    throw IOException("iPhone yang sudah dipasangkan gagal terhubung melalui Bluetooth.",finalFailure)
    }
    if(!singlePassivePeer)unavailablePhones.add(phone)
    recordPhoneConnection("bonded_phone_unavailable",source=source,status=finalFailure?.status)
@@ -1502,15 +1502,15 @@ class WiredService:Service() {
   var retries=0
   while(true){
    check()
-   if(!remembered)note("BT_PHONE_CONNECT","车机正在自动连接 iPhone。首次配对时请确认手机系统的配对请求。")
-   else note("BT_PHONE_RECONNECT","正在连接已保存的 iPhone。")
+   if(!remembered)note("BT_PHONE_CONNECT","HU sedang menghubungkan iPhone. Setujui permintaan pemasangan di iPhone.")
+   else note("BT_PHONE_RECONNECT","Menghubungkan iPhone yang tersimpan.")
    recordPhoneConnection("active_connect_requested",source=source,retries=retries)
    val attemptStartedAt=SystemClock.elapsedRealtime()
    try{
     val remaining=deadline-attemptStartedAt
-    if(remaining<=0L)throw IOException("等待 iPhone 蓝牙通道超时。")
+    if(remaining<=0L)throw IOException("Waktu tunggu kanal Bluetooth iPhone habis.")
     btStack.connectPeer(address)
-    if(!btStack.awaitRfcomm(remaining))throw IOException("等待 iPhone 的 iAP2 蓝牙通道超时或通道已关闭。")
+    if(!btStack.awaitRfcomm(remaining))throw IOException("Kanal iAP2 lewat Bluetooth tertutup atau melewati batas waktu.")
     return address
    }catch(failure:IOException){
     val outbound=failure as? UsbBtHostStack.OutboundFailure
@@ -1520,7 +1520,7 @@ class WiredService:Service() {
     }?:0L
     if(retryMs==0L||SystemClock.elapsedRealtime()+retryMs>=deadline)throw failure
     retries++
-    note("BT_PHONE_RETRY","蓝牙正在结束上一次连接操作，即将重试。")
+    note("BT_PHONE_RETRY","Menutup koneksi Bluetooth sebelumnya sebelum mencoba lagi.")
     recordPhoneConnection("active_connect_retry_wait",source=source,retries=retries,retryInMs=retryMs,status=outbound?.status)
     Thread.sleep(retryMs)
    }
@@ -1539,28 +1539,26 @@ class WiredService:Service() {
   try{MainActivity.record(this,"USB_BT_HCI",JSONObject().put("stage","discoverability_check").put("eirWriteStatus",btStack.getEirWriteStatus()).put("deviceVid",currentBt.vendorId).put("devicePid",currentBt.productId).put("firmwareSetupExpected",rtlFirmwareCandidate).put("realtekSetupSelected",btStack.isRealtekSetupSelected()).put("scanReadbackKnown",btStack.isScanEnableKnown()).put("scanEnable",scanMode).put("commandStatus",scanStatus).put("inquiryScanConfirmed",inquiryScan).put("pageScanConfirmed",pageScan).put("discoverableConfirmed",scanConfirmed).put("scanReadbackSkipped",ats2851).put("scanWriteFallbackUsed",scanWriteFallback).put("scanEnableRequested",btStack.getScanEnableRequested()).put("scanEnableUsbSubmitKnown",btStack.isScanEnableUsbSubmitKnown()).put("scanEnableUsbSubmitResult",btStack.getScanEnableUsbSubmitResult()).put("scanEnableWriteKnown",btStack.isScanEnableWriteKnown()).put("scanEnableWriteStatus",btStack.getScanEnableWriteStatus()).put("scanEnableWriteAccepted",scanWriteAccepted).put("attempt",btStack.getScanEnableWriteCount()).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
   if(!scanConfirmed&&!scanWriteFallback){
    val scanDescription=if(btStack.isScanEnableKnown())"mode=$scanMode inquiryScan=$inquiryScan pageScan=$pageScan status=$scanStatus" else "readback=unavailable status=$scanStatus"
-   throw IOException("USB Bluetooth controller did not confirm pairing visibility ($scanDescription); stopped before the 120-second iPhone wait. Check the USB adapter ID/HCI manufacturer and firmware initialization.")
+   log("USB_BT_STACK","stage=scan_readback_failed $scanDescription")
+   throw IOException("HU_BT_SCAN_UNCONFIRMED")
   }
-  val manufacturer=btStack.controllerManufacturer
-  val hciVersion=btStack.controllerHciVersion
   if(carplayDiscovery)note("PAIRING_CARPLAY","Di iPhone, buka Pengaturan → Umum → CarPlay dan pilih ${MainActivity.bluetoothName(this)}.")
-  else if(scanConfirmed)note("PAIRING","HCI readback confirms inquiry+page scan enabled; controller manufacturer code=$manufacturer, HCI version=$hciVersion. Open iPhone Settings > Bluetooth and pair using the configured adapter name.")
-  else note("PAIRING","ATS2851 accepted the inquiry+page scan command; this controller does not provide the readback used for independent confirmation. Pairing is continuing. Open iPhone Settings > Bluetooth now and pair using the configured adapter name.")
+  else note("PAIRING","Buka Pengaturan → Bluetooth pada iPhone dan pilih ${MainActivity.bluetoothName(this)}.")
   val remaining=WirelessPhoneReconnect.selectionTimeRemainingMs(
    requestStartedAt,SystemClock.elapsedRealtime()).coerceAtMost(120000L)
   if(remaining<=0L||!btStack.awaitRfcomm(remaining))throw IOException(
-   "Belum ada permintaan dari iPhone. Pilih DiPlay-HU di Pengaturan → Umum → CarPlay.")
+   "HU_BT_PAIRING_TIMEOUT")
  }
  private fun prepareWirelessNetwork():HybridNetworkSnapshot{
   if(!useP2p)return prepareSoftAp()
-  note("WIFI_WAIT","正在创建 Wi-Fi Direct 局域网。")
+  note("WIFI_WAIT","Membuat grup Wi-Fi Direct.")
   val p2p=WifiP2pHotspot(this)
   own(p2p,"wifi_direct_group");p2pHotspot=p2p
   return try{
    p2p.start({closed}){stage->
     recordRuntimeLink(stage,"backend=${networkBackend()} vehicleMobileDataSetting=${LegacyCarHotspot.mobileDataSetting(this)?:-1}")
-    if(stage=="p2p_wait_wifi")note("WIFI_WAIT","正在开启车机 Wi-Fi，以创建 Wi-Fi Direct 局域网。")
-    if(stage=="p2p_create_group")note("WIFI_WAIT","正在创建 Wi-Fi Direct 局域网。")
+    if(stage=="p2p_wait_wifi")note("WIFI_WAIT","Menyalakan Wi-Fi HU untuk membuat grup Wi-Fi Direct.")
+    if(stage=="p2p_create_group")note("WIFI_WAIT","Membuat grup Wi-Fi Direct.")
    }
   }catch(unavailable:WifiP2pHotspot.StartException){
    recordRuntimeLink("p2p_start_failed","reason=${unavailable.reason}")
@@ -1569,7 +1567,7 @@ class WiredService:Service() {
     p2pHotspot=null;useP2p=false
     registerHotspotRecoveryReceiver()
     recordRuntimeLink("p2p_fallback_softap","reason=${unavailable.reason} backend=${networkBackend()}")
-    note("WIFI_DIRECT_FALLBACK","Wi-Fi Direct 未能就绪，正在尝试车载热点。")
+    note("WIFI_DIRECT_FALLBACK","Wi-Fi Direct belum siap. Mencoba hotspot HU.")
     prepareSoftAp()
    }else{
     val prefix=if(unavailable.reason=="system_hotspot_active")"P2P_SYSTEM_HOTSPOT_ACTIVE" else "P2P_CONNECTION_FAILED"
@@ -1578,12 +1576,12 @@ class WiredService:Service() {
   }
  }
  private fun prepareSoftAp():HybridNetworkSnapshot{
-  note("WIFI_WAIT","正在并行准备车载热点和 USB 蓝牙。")
+  note("WIFI_WAIT","Menyiapkan hotspot HU.")
   if(LegacyCarHotspot.isMobileDataIsolationEnabled(this)){
    try{
     VehicleMobileData.disableBeforeHotspot(this,{closed}){
      recordRuntimeLink("mobile_data_disconnecting","before_hotspot=true")
-     note("WIFI_WAIT","正在等待车机移动网络断开。")
+     note("WIFI_WAIT","Menunggu data seluler HU terputus.")
     }
     recordRuntimeLink("mobile_data_disconnected","before_hotspot=true")
    }catch(failure:LegacyCarHotspotException){
@@ -1597,7 +1595,7 @@ class WiredService:Service() {
     val apEnabled=HybridNetwork.isApEnabled(this)
     log("HYBRID_WIFI","stage=$stage wifiConnected=$apEnabled")
     try{MainActivity.record(this,"HYBRID_WIFI",JSONObject().put("stage",stage).put("wifiConnected",apEnabled).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Exception){}
-    if(stage=="ap_enable_requested")note("WIFI_WAIT","正在开启车载热点。")
+    if(stage=="ap_enable_requested")note("WIFI_WAIT","Menyalakan hotspot HU.")
    }
   }catch(unavailable:LegacyCarHotspotException){
    try{MainActivity.record(this,"HYBRID_WIFI",JSONObject().put("stage","ap_auto_failed").put("reason",unavailable.reason).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Exception){}
@@ -1612,7 +1610,7 @@ class WiredService:Service() {
   val advertiseBluetoothComponent=true
   hybridIap2Profile=hybridProfile;hybridBluetoothComponentEnabled=advertiseBluetoothComponent;hybridWifiCredentialsIncluded=false;lastIap2MessageId=-1
   phase("usb_bt_permission")
-  val selectedBt=usbBtDevice?:throw IOException("请插入 CM390 或 CM591 USB 蓝牙适配器再点「连接」")
+  val selectedBt=usbBtDevice?:throw IOException("Pasang adaptor CM390 atau CM591 lalu tekan Hubungkan.")
   val currentBt=usb.deviceList.values.firstOrNull{it.deviceId==selectedBt.deviceId&&it.vendorId==selectedBt.vendorId&&it.productId==selectedBt.productId}
     ?:throw IOException("The selected USB Bluetooth adapter is no longer attached")
   if(!UsbBluetoothProbe.isCandidate(currentBt))throw IOException("Selected USB device is not recognized as a Bluetooth HCI adapter")
@@ -1625,7 +1623,11 @@ class WiredService:Service() {
   val bluetoothName=MainActivity.bluetoothName(this)
   val ats2851=UsbBluetoothProbe.isKnownAts2851(currentBt.vendorId,currentBt.productId)
   val rtlFirmwareCandidate=UsbBluetoothProbe.usesBundledRtl8761BuFirmware(currentBt.vendorId,currentBt.productId)
-  val eirProfile=MainActivity.bluetoothEirProfile(this,rtlFirmwareCandidate)
+  // A manual CM390 connection must be visible even when the HU cannot read its hotspot.
+  // Keep the directed reconnect and network-first ordering for automatic sessions.
+  val discoveryFirst=rtlFirmwareCandidate&&!bootAutoConnect&&!runtimeReconnect&&
+   !benchmarkConnection&&!continuingPhoneSelection&&coldHandoffRetryPeer==null
+  val eirProfile=if(discoveryFirst)1 else MainActivity.bluetoothEirProfile(this,rtlFirmwareCandidate)
   // A just-bonded phone may page this Realtek adapter while the accessory is rebuilding.
   // Preserve its normal advertising fallback after the directed bonded probe.
   val activePhoneConnect=ats2851||(runtimeReconnect&&coldHandoffRetryPeer==null)
@@ -1645,32 +1647,37 @@ class WiredService:Service() {
   val chipsetHint=UsbBluetoothProbe.chipsetHint(currentBt.vendorId,currentBt.productId)
   log("USB_BT_STACK","stage=start vid=${currentBt.vendorId} pid=${currentBt.productId} chipset=$chipsetHint interfaceCount=${currentBt.interfaceCount} rtl8761buFirmwareCandidate=$rtlFirmwareCandidate ats2851GeneralBondingQuirk=$ats2851")
   try{MainActivity.record(this,"USB_BT_STACK",JSONObject().put("stage","start").put("vid",currentBt.vendorId).put("pid",currentBt.productId).put("chipsetHint",chipsetHint).put("interfaceCount",currentBt.interfaceCount).put("firmwareSetupExpected",rtlFirmwareCandidate).put("ats2851GeneralBondingQuirkEnabled",ats2851).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
-  phase("wifi_wait")
-  val hotspot=prepareWirelessNetwork()
-  check()
-  validateVehicleHotspot(hotspot)
-  runtimeHotspot=hotspot
-  wifiIpReady=true
-  if(useP2p)captureRuntimeHotspot("p2p_group_ready")
-  recordStartupStep("hotspot_ready","wifi_ready","interface=${hotspot.interfaceName}")
-  phase("airplay_listener")
-  val primaryListener=bindAirPlayIpv4(hotspot.localAddress)
-  val airplayPort=primaryListener.localPort
+  fun prepareProjectionNetwork(): Pair<HybridNetworkSnapshot,ServerSocket> {
+   phase("wifi_wait")
+   val hotspot=prepareWirelessNetwork()
+   check()
+   validateVehicleHotspot(hotspot)
+   runtimeHotspot=hotspot
+   wifiIpReady=true
+   if(useP2p)captureRuntimeHotspot("p2p_group_ready")
+   recordStartupStep("hotspot_ready","wifi_ready","interface=${hotspot.interfaceName}")
+   phase("airplay_listener")
+   return hotspot to bindAirPlayIpv4(hotspot.localAddress)
+  }
+  val preparedNetwork=if(discoveryFirst)null else prepareProjectionNetwork()
   val remainingHciMs=(60000L-(SystemClock.elapsedRealtime()-btStartAt)).coerceAtLeast(0L)
   phase("usb_bt_hci_wait")
   if(!btStack.awaitReady(remainingHciMs))throw IOException("USB Bluetooth HCI initialization timed out; state=${btStack.lastState}")
   val dongleMac=btStack.bluetoothAddress.takeIf{it.isNotBlank()}?:throw IOException("USB Bluetooth HCI became ready without a controller address")
-  log("USB_BT_STACK","stage=hci_and_hotspot_ready addressPresent=true bluetoothElapsedMs=${SystemClock.elapsedRealtime()-btStartAt} state=${btStack.lastState}")
-  try{MainActivity.record(this,"USB_BT_STACK_READY",JSONObject().put("stage","hci_and_hotspot_ready").put("vid",currentBt.vendorId).put("pid",currentBt.productId).put("interfaceCount",currentBt.interfaceCount).put("addressPresent",true).put("controllerState",btStack.lastState).put("bluetoothElapsedMs",SystemClock.elapsedRealtime()-btStartAt).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
-  awaitProjectionSurface()
-  validateHotspotBinding(hotspot,verifyIpv6=false)
+  val readyStage=if(discoveryFirst)"hci_ready_before_wifi" else "hci_and_hotspot_ready"
+  log("USB_BT_STACK","stage=$readyStage addressPresent=true bluetoothElapsedMs=${SystemClock.elapsedRealtime()-btStartAt} state=${btStack.lastState}")
+  try{MainActivity.record(this,"USB_BT_STACK_READY",JSONObject().put("stage",readyStage).put("vid",currentBt.vendorId).put("pid",currentBt.productId).put("interfaceCount",currentBt.interfaceCount).put("addressPresent",true).put("controllerState",btStack.lastState).put("bluetoothElapsedMs",SystemClock.elapsedRealtime()-btStartAt).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Throwable){}
+  if(preparedNetwork!=null){
+   awaitProjectionSurface()
+   validateHotspotBinding(preparedNetwork.first,verifyIpv6=false)
+  }
   val peerPreference=MainActivity.PREF_USB_BT_PEER+"."+dongleMac.uppercase(Locale.US)
   val verifiedPreference="$peerPreference.verified"
   val verifiedRecord=hybridPrefs.getString(verifiedPreference,null)
   val savedPeer=hybridPrefs.getString(peerPreference,null)
   val legacyPeer=hybridPrefs.getString(MainActivity.PREF_USB_BT_PEER,null)
   val selection=WirelessPhoneReconnect.chooseForAdapter(verifiedRecord,savedPeer,legacyPeer,dongleMac,reselect=false)
-  if(benchmarkConnection&&selection.remembered==null)throw IOException("画面检测需要已确认的 iPhone。")
+  if(benchmarkConnection&&selection.remembered==null)throw IOException("Pengujian tampilan memerlukan iPhone yang pernah dipasangkan.")
   val lastProjected=WirelessPhoneReconnect.choose(verifiedRecord,dongleMac,reselect=false).remembered
   val history=WirelessPhoneReconnect.readProjectedHistory(
    hybridPrefs.getString(WirelessPhoneReconnect.projectedHistoryKey(verifiedPreference),null),
@@ -1683,17 +1690,22 @@ class WiredService:Service() {
    WirelessPhoneReconnect.bondedCandidates(preferred,availableBonded,unavailablePhones,historyWithRetry)
   val selectionReason=if(coldHandoffRetryPeer==null)selection.reason else "cold_handoff_retry"
   try{MainActivity.record(this,"USB_BT_STACK",JSONObject().put("stage","bonded_phone_selection").put("strategy",discoveryStrategy).put("decision",selectionReason).put("candidateCount",bonded.size).put("elapsedMs",SystemClock.elapsedRealtime()-bornAt))}catch(_:Exception){}
-  if(continuingPhoneSelection&&bonded.isEmpty())throw IOException("暂未发现其他可自动连接的已配对 iPhone。")
+  if(continuingPhoneSelection&&bonded.isEmpty())throw IOException("Tidak ada iPhone lain yang sudah dipasangkan dan dapat dihubungkan.")
   if(activePhoneConnect)btStack.allowPhoneConnections()
-  val selectedPhone=tryBondedPhones(btStack,bonded,preferred,allowIncoming=!activePhoneConnect,
+  val selectedPhone=if(discoveryFirst){
+   check()
+   btStack.allowPhoneConnections()
+   waitForPhone(btStack,currentBt,ats2851,rtlFirmwareCandidate,carplayDiscovery)
+   null
+  }else tryBondedPhones(btStack,bonded,preferred,allowIncoming=!activePhoneConnect,
     extendedProbe=rtlFirmwareCandidate)?:when{
    continuingPhoneSelection->
-    throw IOException("暂时无法自动连接其他已配对的 iPhone。",btStack.lastRememberedFailure())
+    throw IOException("Belum bisa menghubungkan iPhone lain secara otomatis.",btStack.lastRememberedFailure())
    benchmarkConnection&&activePhoneConnect->
     connectPhonePeer(btStack,checkNotNull(selection.remembered),remembered=true,timeoutMs=80000L)
    benchmarkConnection&&rtlFirmwareCandidate&&preferred!=null&&btStack.tryRememberedPeer(preferred,4500L)->preferred
    activePhoneConnect&&(runtimeReconnect||(bootAutoConnect&&(availableBonded.isNotEmpty()||preferred!=null)))->
-    throw IOException("暂时无法自动连接已配对的 iPhone。",btStack.lastRememberedFailure())
+    throw IOException("Belum bisa menghubungkan iPhone yang dipasangkan secara otomatis.",btStack.lastRememberedFailure())
    activePhoneConnect&&!benchmarkConnection->
     connectDiscoveredPhone(btStack,if(bonded.isEmpty())selection.reason else "bonded_phones_unavailable")
    else->{
@@ -1706,7 +1718,7 @@ class WiredService:Service() {
   val rfcommPeerAddress=btStack.rfcommPeerAddress
   val peerHasProjected=rfcommPeerAddress!=null&&history.any{it.equals(rfcommPeerAddress,true)}
   if(benchmarkConnection&&!selection.remembered.equals(rfcommPeerAddress,ignoreCase=true)){
-   throw IOException("画面检测连接到了不同的蓝牙设备。")
+   throw IOException("Pengujian tampilan terhubung ke perangkat Bluetooth yang berbeda.")
   }
   usbLinked=true
   val confirmedPhone=WirelessPhoneReconnect.confirmedRecord(dongleMac,selectedPhone?:rfcommPeerAddress,rfcommPeerAddress)
@@ -1767,15 +1779,16 @@ class WiredService:Service() {
   }
   // The iPhone starts link negotiation as soon as either RFCOMM direction opens.
   phase("iap2_setup")
-  note("CARKIT","蓝牙通道已打开，正在与 iPhone 建立 iAP2。")
+  note("CARKIT","Kanal Bluetooth terbuka. Membuka sesi iAP2 dengan iPhone.")
   val csm=openWirelessIap2()
   val iap2Ready=try{csm.awaitReady(12000L)}catch(error:IOException){
-   if(btStack.hasPhoneDisconnected()&&tryAlternatePhone(error,"iap2_setup",hotspot))return
+   if(preparedNetwork!=null&&btStack.hasPhoneDisconnected()&&
+    tryAlternatePhone(error,"iap2_setup",preparedNetwork.first))return
    throw error
   }
   if(!iap2Ready){
    val error=IOException("Bluetooth tersambung, tetapi iAP2 belum siap.")
-   if(tryAlternatePhone(error,"iap2_setup",hotspot))return
+   if(preparedNetwork!=null&&tryAlternatePhone(error,"iap2_setup",preparedNetwork.first))return
    throw error
   }
   synchronized(resourceLock){
@@ -1786,6 +1799,8 @@ class WiredService:Service() {
    }
   }
   if(selectedPhone!=null)recordPhoneConnection("active_iap2_link_ready")
+  val (hotspot,primaryListener)=preparedNetwork?:prepareProjectionNetwork()
+  val airplayPort=primaryListener.localPort
   // SoftAP may assign IPv6 after IPv4. Establish the optional listener from the latest snapshot.
   awaitProjectionSurface()
   val wifi=validateHotspotBinding(hotspot,verifyIpv6=false)
@@ -1802,7 +1817,7 @@ class WiredService:Service() {
   phase("wifi_ready")
   log("HYBRID_WIFI","stage=ap_ready transportMode=${wirelessTransportMode()} wifiIpReady=true interfaceName=${wifi.interfaceName} localAddress=${wifi.localAddress.hostAddress} frequencyMhz=${wifi.frequencyMhz} frequencySource=${wifi.frequencySource} channel=${wifi.channelNumber} apBssidPresent=${wifi.apBssid!=null} credentialAvailable=${wifi.credential.available} credentialSource=${wifi.credential.source} security=${wifi.credential.security}")
   try{MainActivity.record(this,"HYBRID_WIFI_CREDENTIAL",JSONObject().put("stage",if(useP2p)"wifi_p2p_group_configuration_read" else "android_softap_configuration_read").put("configuredNetworkMatched",wifi.credential.configuredNetworkMatched).put("credentialAvailable",wifi.credential.available).put("credentialSource",wifi.credential.source).put("security",wifi.credential.security.name).put("frequencyMhz",wifi.frequencyMhz).put("frequencySource",wifi.frequencySource).put("channel",wifi.channelNumber).put("iap2Profile",hybridProfile).put("bluetoothGroup17Enabled",advertiseBluetoothComponent).put("wifiCredentialsIncluded",includeWifiCredentials))}catch(_:Throwable){}
-  note("WIFI_READY",if(useP2p)"Wi-Fi Direct 局域网已就绪，正在准备无线投屏。" else "车载热点已就绪，正在准备无线投屏。")
+  note("WIFI_READY",if(useP2p)"Wi-Fi Direct siap. Menyiapkan proyeksi." else "Hotspot HU siap. Menyiapkan proyeksi.")
   phase("mfi_identity")
   val store=tracedPreparation("airplay_identity_store"){ConnectionPrewarm.identityStore(this)}
   val auth=try {
@@ -1818,7 +1833,7 @@ class WiredService:Service() {
   val hybridBluetoothMac=dongleMac
   try{MainActivity.record(this,"HYBRID_IAP2_IDENTITY",JSONObject().put("stage","configured").put("iap2Profile",hybridProfile).put("bluetoothGroup17Enabled",true).put("usbHostGroup16Enabled",false).put("bluetoothIdentitySource","usb_hci_controller_address").put("wifiCredentialsIncluded",includeWifiCredentials).put("activeIap2Transport","usb_bt_rfcomm"))}catch(_:Throwable){}
   phase("airplay_listener")
-  note("HYBRID_WIFI_HANDOFF",if(useP2p)"正在 Wi-Fi Direct 网卡上启动 AirPlay。" else "正在车载热点网卡上启动 AirPlay。")
+  note("HYBRID_WIFI_HANDOFF",if(useP2p)"Memulai AirPlay melalui Wi-Fi Direct." else "Memulai AirPlay melalui hotspot HU.")
   val preferredDecoder=if(LegacyCarHotspot.isSupported(this))mx9a0AvcDecoder else null
   val renderer=LegacyMedia(null,projectionConfig.width,projectionConfig.height,preferredDecoder,
    outgoingCallSetup={callAudioPhase.outgoingSetup}){log("MEDIA",it)}
@@ -1907,7 +1922,7 @@ class WiredService:Service() {
     }
    }},"hybrid-airplay-$family").apply{isDaemon=true;start()}
   }
-  phase("iap2_identification");note("IAP2_AUTH","正在通过蓝牙 iAP2 完成设备识别与 MFi 认证")
+  phase("iap2_identification");note("IAP2_AUTH","Memeriksa identitas dan autentikasi MFi melalui iAP2.")
    // The host AP's BSSID is the optional 0x5703 network hint. It stays separate from the
    // AirPlay receiver identity (accessoryMac), which identifies this head unit to the phone.
    fun endpointFor(wireAddresses:List<String>)=Iap2WirelessCarPlayEndpoint(
@@ -2028,7 +2043,7 @@ class WiredService:Service() {
      // Once projected, a saved phone can yield to the next bond only before any AirPlay work.
      peerHasProjected&&runtimePeerVerified&&!closed&&!startSent.get()&&!videoReady&&
       session==null&&projectionOwner==null&&!handoff.tunnelReady&&
-      tryAlternatePhone(IOException("当前 iPhone 报告无线 CarPlay 暂不可用"),"wireless_unavailable",wifi)
+      tryAlternatePhone(IOException("iPhone melaporkan CarPlay nirkabel belum tersedia."),"wireless_unavailable",wifi)
     }
    },
    onReady={
@@ -2085,7 +2100,7 @@ class WiredService:Service() {
      line.startsWith("iap2 availability wired=")->recordCarPlayAvailability(line)
      line.startsWith("iap2 rx=0x4e0d wireless-carplay-update available=")->recordWirelessAvailability(line)
      line=="iap2 identification accepted"->phase("mfi_authentication")
-     line=="iap2 authentication accepted"->{phase("phone_availability");note("AUTH_COMPLETE",if(useP2p)"iAP2 认证完成，等待 iPhone 接入车机 Wi-Fi Direct。" else "iAP2 认证完成，等待 iPhone 接入车载热点。")}
+     line=="iap2 authentication accepted"->{phase("phone_availability");note("AUTH_COMPLETE",if(useP2p)"Autentikasi iAP2 selesai. Menunggu iPhone bergabung dengan Wi-Fi Direct HU." else "Autentikasi iAP2 selesai. Menunggu iPhone bergabung dengan hotspot HU.")}
      line=="iap2 rx=0x5702 request-wifi-configuration"->recordStartupStep("wifi_config_requested","phone_availability","message=0x5702")
      line.startsWith("iap2 tx=0x5703")->{
       recordStartupStep("wifi_config_queued","phone_availability","message=0x5703")
@@ -2096,7 +2111,7 @@ class WiredService:Service() {
        phase("phone_projection_start")
        val probe=returnPathProbe
        if(probe!=null)note("PHONE_START","PHONE_PROBE http://${wifi.localAddress.hostAddress}:${WifiReturnPathProbe.PORT}")
-       else note("PHONE_START","正在等待 iPhone 通过车载热点接入投屏。")
+       else note("PHONE_START","Menunggu iPhone membuka proyeksi melalui hotspot HU.")
       }
      }
      line.startsWith("iap2 tx=0x4301 carplay-start-session retry=no-airplay-tcp")->try{
@@ -2159,14 +2174,14 @@ class WiredService:Service() {
   }
   if(result.terminal==Iap2WirelessControlTerminal.WIRELESS_UNAVAILABLE)return
   val phoneUnavailable=if(result.wirelessExplicitlyUnavailable)
-   IOException("iPhone 报告无线 CarPlay 暂不可用，请检查手机上的 CarPlay 授权。") else null
+   IOException("iPhone melaporkan CarPlay nirkabel belum tersedia. Periksa izin CarPlay di iPhone.") else null
   if(!closed&&result.terminal==Iap2WirelessControlTerminal.TIMED_OUT){
    recordPeer("handoff_timed_out",peerEvidence.sample())
    val tcpAccepted=airplayTcpAccepted.get()
    val timeout=IOException("Timed out waiting for Wi-Fi AirPlay after authentication; airplayTcpAccepted=$tcpAccepted")
    val failure=phoneUnavailable?:if(startSent.get()&&!tcpAccepted)
-    wifiHandoffFailure(if(useP2p)"尚未收到 iPhone 通过 Wi-Fi Direct 发起的投屏连接。"
-      else "尚未收到 iPhone 通过车载热点发起的投屏连接。",timeout)
+    wifiHandoffFailure(if(useP2p)"Permintaan proyeksi dari iPhone melalui Wi-Fi Direct belum diterima."
+      else "Permintaan proyeksi dari iPhone melalui hotspot HU belum diterima.",timeout)
    else timeout
    val retry=canRetryHandoff()
    synchronized(resourceLock){
@@ -2210,10 +2225,10 @@ class WiredService:Service() {
     val invited=startSent.get()
     val failure=phoneUnavailable?:when {
      invited&&!airplayTcpAccepted.get() -> wifiHandoffFailure(
-      "蓝牙控制通道已结束，尚未收到 iPhone 通过车载热点发起的投屏连接。",
+      "Kanal Bluetooth ditutup. Permintaan proyeksi iPhone melalui hotspot HU belum diterima.",
       IOException("Bluetooth RFCOMM channel closed with no AirPlay TCP after invitation"))
-     invited -> IOException("蓝牙控制通道关闭后，iPhone 未完成 Wi-Fi 投屏接续。")
-     else -> IOException("蓝牙控制通道在投屏启动前关闭。")
+     invited -> IOException("iPhone belum beralih ke proyeksi Wi-Fi setelah kanal Bluetooth ditutup.")
+     else -> IOException("Kanal Bluetooth ditutup sebelum proyeksi dimulai.")
     }
     if(!tryColdRetry(failure)&&!tryAlternatePhone(failure,"wifi_handoff_after_rfcomm_close",wifi)){
      val repair=identityRepairFailure(failure)
@@ -2272,7 +2287,7 @@ class WiredService:Service() {
  private fun validateHotspotBinding(snapshot:HybridNetworkSnapshot,verifyIpv6:Boolean=true):HybridNetworkSnapshot{
   return try{currentWirelessBinding(snapshot,verifyIpv6)}catch(error:IOException){
    recordStartupStep("wifi_binding_changed","phone_projection_start","hotspot_changed_after_airplay_bind")
-   if(useP2p)throw IOException("P2P_CONNECTION_FAILED Wi-Fi Direct 局域网的接口或地址已变化，请停止连接后重试。",error)
+   if(useP2p)throw IOException("P2P_CONNECTION_FAILED Alamat atau antarmuka Wi-Fi Direct berubah. Putuskan lalu coba lagi.",error)
    throw IOException("WIFI_CHECK_SETTINGS Konfigurasi hotspot HU berubah. Periksa lalu coba lagi.",error)
   }
  }
@@ -2289,14 +2304,14 @@ class WiredService:Service() {
     val elapsed=SystemClock.elapsedRealtime()-startedAt
     if(elapsed>=timeoutMs)break
     if(SystemClock.elapsedRealtime()>=nextStatusAt){
-     note("WIFI_WAIT","请在车机系统设置中开启便携式 Wi-Fi 热点。")
+     note("WIFI_WAIT","Aktifkan hotspot portabel di pengaturan HU.")
      log("HYBRID_WIFI","stage=waiting_for_ap elapsedMs=$elapsed wifiConnected=${HybridNetwork.isApEnabled(this)} reason=${safeFailureMessage(error.message)}")
      nextStatusAt=SystemClock.elapsedRealtime()+5000L
     }
-    try{Thread.sleep(500L)}catch(interrupted:InterruptedException){Thread.currentThread().interrupt();throw IOException("等待车载热点时连接已停止。",interrupted)}
+    try{Thread.sleep(500L)}catch(interrupted:InterruptedException){Thread.currentThread().interrupt();throw IOException("Koneksi dihentikan saat menunggu hotspot HU.",interrupted)}
    }
   }
-  if(closed)throw IOException("等待车载热点时连接已停止。")
+  if(closed)throw IOException("Koneksi dihentikan saat menunggu hotspot HU.")
   throw IOException("WIFI_CHECK_SETTINGS Hotspot HU belum siap. Aktifkan lalu coba lagi.",lastError)
  }
  private fun shutdown(userRequested:Boolean=false){
@@ -2315,7 +2330,7 @@ class WiredService:Service() {
    themeWorker.shutdownNow()
    val stopSignals=Runnable{vehicleSignals?.stop()}
    if(Looper.myLooper()==Looper.getMainLooper())stopSignals.run() else mainHandler.post(stopSignals)
-  if(!failed.get())note("DISCONNECTED","CarPlay 已断开，正在释放连接");
+  if(!failed.get())note("DISCONNECTED","CarPlay terputus. Menutup sesi.");
   reportStartup(if(videoReady)"released_after_video" else "ended_before_video");audioObserver?.close();wheelControl?.close();usbLinked=false;watchdog.shutdownNow();work.shutdownNow();input.shutdownNow()
   log("RELEASE_BEGIN","handles=${owned.size} sessions=${sessions.size}")
   val pending=java.util.concurrent.atomic.AtomicBoolean(true)
@@ -2330,7 +2345,7 @@ class WiredService:Service() {
    }finally{
     pending.set(false)
     try{
-     if(!failed.get())note("STOPPED",lastFailure?.let{"连接已释放：$it"}?:"连接已停止")
+     if(!failed.get())note("STOPPED",lastFailure?.let{"Koneksi ditutup • $it"}?:"Koneksi dihentikan.")
      CrashEvidence.end(this@WiredService,connectionId,"cleanup_complete",SystemClock.elapsedRealtime()-bornAt)
     }finally{
      mainHandler.post{try{stopForeground(true)}finally{try{stopSelf()}finally{cleanupCount.decrementAndGet()}}}

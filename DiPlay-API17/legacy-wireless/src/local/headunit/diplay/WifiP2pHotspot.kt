@@ -69,10 +69,10 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
                     is InterruptedException -> throw failure
                     is StartException -> failure
                     is SecurityException -> StartException(
-                        "p2p_permission_denied", "系统拒绝开启 Wi‑Fi Direct。请检查应用权限。", failure,
+                        "p2p_permission_denied", "Sistem menolak mengaktifkan Wi-Fi Direct. Periksa izin aplikasi.", failure,
                     )
                     else -> StartException(
-                        "p2p_system_error", "开启 Wi‑Fi Direct 时系统出现异常。请提交无线版日志。", failure,
+                        "p2p_system_error", "Terjadi gangguan saat membuka Wi-Fi Direct. Lihat Diagnostik koneksi.", failure,
                     )
                 }
                 if (allowsSoftApFallback(error.reason, released)) {
@@ -88,18 +88,18 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
     ): HybridNetworkSnapshot {
         checkCancelled(stopped)
         if (!app.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)) {
-            throw StartException("p2p_unsupported", "车机系统未声明支持 Wi‑Fi Direct。")
+            throw StartException("p2p_unsupported", "HU tidak melaporkan dukungan Wi-Fi Direct.")
         }
-        val wifiManager = wifi ?: throw StartException("wifi_missing", "车机 Wi‑Fi 服务不可用。")
+        val wifiManager = wifi ?: throw StartException("wifi_missing", "Layanan Wi-Fi HU tidak tersedia.")
         requireNoTethering(wifiManager)
         val p2p = app.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
-            ?: throw StartException("p2p_service_missing", "车机 Wi‑Fi Direct 服务不可用。")
+            ?: throw StartException("p2p_service_missing", "Layanan Wi-Fi Direct HU tidak tersedia.")
         manager = p2p
 
         onStage("p2p_wait_wifi")
         if (wifiManager.wifiState == WifiManager.WIFI_STATE_DISABLED) {
             if (!wifiManager.setWifiEnabled(true)) {
-                throw StartException("p2p_wifi_enable_rejected", "系统拒绝开启 Wi‑Fi。请在车机设置里启用 Wi‑Fi。")
+                throw StartException("p2p_wifi_enable_rejected", "Sistem menolak menyalakan Wi-Fi. Aktifkan dari pengaturan HU.")
             }
             enabledWifi = true
         }
@@ -107,7 +107,7 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
         while (!wifiManager.isWifiEnabled) {
             checkCancelled(stopped)
             if (SystemClock.elapsedRealtime() >= wifiDeadline) {
-                throw StartException("p2p_wifi_start_timeout", "等待车机 Wi‑Fi 开启超时。")
+                throw StartException("p2p_wifi_start_timeout", "Waktu tunggu Wi-Fi HU habis.")
             }
             Thread.sleep(POLL_MS)
         }
@@ -118,14 +118,14 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
         thread.start()
         callbacks = thread
         val p2pChannel = p2p.initialize(app, thread.looper) { channelLost.set(true) }
-            ?: throw StartException("p2p_channel_missing", "无法连接车机的 Wi‑Fi Direct 服务。")
+            ?: throw StartException("p2p_channel_missing", "Gagal tersambung ke layanan Wi-Fi Direct.")
         channel = p2pChannel
         onStage("p2p_create_group")
         val groupDeadline = SystemClock.elapsedRealtime() + GROUP_START_TIMEOUT_MS
         while (true) {
             requireNoTethering(wifiManager)
             if (requestGroup(p2p, p2pChannel).require(REQUEST_TIMEOUT_MS, stopped) != null) {
-                throw StartException("p2p_group_in_use", "车机已有 Wi‑Fi Direct 连接，请结束后再重试。")
+                throw StartException("p2p_group_in_use", "HU masih punya koneksi Wi-Fi Direct. Putuskan koneksi itu lalu coba lagi.")
             }
             val request = Reply<Int>()
             createRequest = request
@@ -134,7 +134,7 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
             if (result == ACTION_SUCCESS) break
             createRequest = null
             if (result != WifiP2pManager.BUSY || SystemClock.elapsedRealtime() >= groupDeadline) {
-                throw StartException("p2p_create_failed_$result", "车机无法建立 Wi‑Fi Direct 热点（系统状态 $result）。")
+                throw StartException("p2p_create_failed_$result", "HU gagal membuat grup Wi-Fi Direct (status $result).")
             }
             Thread.sleep(POLL_MS)
         }
@@ -144,7 +144,7 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
             val group = requestGroup(p2p, p2pChannel).require(REQUEST_TIMEOUT_MS, stopped)
             if (group != null) {
                 val identity = groupIdentity(group)
-                    ?: throw StartException("p2p_local_group_missing", "系统未返回完整的本机 Wi‑Fi Direct 热点信息。")
+                    ?: throw StartException("p2p_local_group_missing", "Sistem tidak memberikan informasi lengkap tentang grup Wi-Fi Direct.")
                 own(identity)
                 val connection = requestConnection(p2p, p2pChannel).require(REQUEST_TIMEOUT_MS, stopped)
                 val ownerAddress = usableOwnerAddress(connection?.groupOwnerAddress)
@@ -160,7 +160,7 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
             }
             Thread.sleep(POLL_MS)
         }
-        throw StartException("p2p_ip_timeout", "Wi‑Fi Direct 热点未取得可用的本地地址。请提交无线版日志。")
+        throw StartException("p2p_ip_timeout", "Grup Wi-Fi Direct belum mendapat alamat lokal. Lihat Diagnostik koneksi.")
     }
 
     /** Verifies current group ownership and the actual interface on a background thread. */
@@ -332,11 +332,11 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
 
     private fun requireNoTethering(manager: WifiManager) {
         if (!systemHotspotOff(manager)) {
-            throw StartException("system_hotspot_active", "请先在车机设置里关闭系统热点，再连接 Wi‑Fi Direct。")
+            throw StartException("system_hotspot_active", "Matikan hotspot HU sebelum menggunakan Wi-Fi Direct.")
         }
         if (!otherTetheringOff()) {
             throw StartException(
-                "system_tethering_in_use", "系统网络共享未确认关闭。请先关闭 USB 或蓝牙网络共享，再连接 Wi‑Fi Direct。",
+                "system_tethering_in_use", "Matikan berbagi internet lewat USB atau Bluetooth sebelum membuka Wi-Fi Direct.",
             )
         }
     }
@@ -359,12 +359,12 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
         return state?.getStringArrayListExtra("activeArray")?.isEmpty() == true
     }
 
-    private fun stoppedError() = StartException("p2p_group_gone", "Wi‑Fi Direct 热点连接已中断。")
+    private fun stoppedError() = StartException("p2p_group_gone", "Koneksi grup Wi-Fi Direct terputus.")
 
     private fun checkCancelled(stopped: () -> Boolean) {
         if (stopped() || Thread.currentThread().isInterrupted) throw InterruptedException("Wi-Fi Direct stopped")
         if (channelLost.get()) {
-            throw StartException("p2p_channel_lost", "车机 Wi‑Fi Direct 服务已断开。")
+            throw StartException("p2p_channel_lost", "Layanan Wi-Fi Direct HU terputus.")
         }
     }
 
@@ -374,7 +374,7 @@ internal class WifiP2pHotspot(context: Context) : Closeable {
             checkCancelled(stopped)
             if (await(POLL_MS)) return value
         } while (SystemClock.elapsedRealtime() < deadline)
-        throw StartException("p2p_callback_timeout", "车机 Wi‑Fi Direct 服务未返回。请提交无线版日志。")
+        throw StartException("p2p_callback_timeout", "Layanan Wi-Fi Direct tidak merespons. Lihat Diagnostik koneksi.")
     }
 
     private fun requestGroup(p2p: WifiP2pManager, channel: WifiP2pManager.Channel): Reply<WifiP2pGroup> =

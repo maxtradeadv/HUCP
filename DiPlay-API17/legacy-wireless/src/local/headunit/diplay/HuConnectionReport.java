@@ -69,6 +69,10 @@ final class HuConnectionReport {
             if (stage.isEmpty()) return null;
             return ("status".equals(detail.optString("kind")) ? "Status " : "Tahap ") + stage;
         }
+        if ("USB_BT_STACK_READY".equals(type)
+                && "hci_ready_before_wifi".equals(detail.optString("stage"))) {
+            return "CM390 siap • penemuan dimulai sebelum pemeriksaan Wi-Fi";
+        }
         if ("HU_WIFI_SETUP".equals(type)) {
             String reason = detail.optString("reason");
             if ("ap_not_enabled".equals(reason)) return "Hotspot HU belum aktif";
@@ -87,8 +91,9 @@ final class HuConnectionReport {
         if ("controller_ready".equals(stage) || "discoverability_check".equals(stage)) {
             int bonds = detail.optInt("bondedPeerCount", -1);
             String bondSummary = bonds >= 0 ? " • pasangan tersimpan " + bonds : "";
+            String label = "controller_ready".equals(stage) ? "Adaptor siap" : "Pemeriksaan penemuan";
             return String.format(Locale.US, "USB %04X:%04X • %s • EIR %d • pindai %d • profil Realtek %s%s",
-                    detail.optInt("deviceVid"), detail.optInt("devicePid"), stage,
+                    detail.optInt("deviceVid"), detail.optInt("devicePid"), label,
                     detail.optInt("eirWriteStatus", -1), detail.optInt("scanEnable", -1),
                     yes(detail.optBoolean("realtekSetupSelected")), bondSummary);
         }

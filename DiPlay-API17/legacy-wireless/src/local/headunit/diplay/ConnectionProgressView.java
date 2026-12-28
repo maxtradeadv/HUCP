@@ -94,7 +94,7 @@ final class ConnectionProgressView extends View {
         boolean newAttempt = "CONNECT_START".equals(stage);
         if (newAttempt) {
             nextTitle = "Menyiapkan CarPlay nirkabel";
-            nextDetail = "Memeriksa Wi-Fi HU dan adaptor Bluetooth USB";
+            nextDetail = "Menyiapkan adaptor Bluetooth USB";
             nextStep = 1;
             probeAddress = null;
         }
@@ -141,7 +141,7 @@ final class ConnectionProgressView extends View {
             nextDetail = localizedDetail(rawMessage, "WIFI_DIRECT_FALLBACK".equals(stage)
                     ? "Wi-Fi Direct belum siap. Beralih ke hotspot HU."
                     : "Memeriksa alamat Wi-Fi HU.");
-            nextStep = 1;
+            nextStep = currentStep >= 3 ? 4 : 1;
         }
         else if ("WIFI_READY".equals(stage)) {
             nextTitle = "Jaringan HU siap";

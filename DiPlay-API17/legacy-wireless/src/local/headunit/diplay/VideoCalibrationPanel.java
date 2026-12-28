@@ -30,8 +30,8 @@ final class VideoCalibrationPanel {
     private static final long SAMPLE_COMPLETION_MARGIN_MS = 40L;
 
     enum Group {
-        BASIC("基础帧率", false),
-        HIGH("高帧率", true);
+        BASIC("Laju bingkai dasar", false),
+        HIGH("Laju bingkai tinggi", true);
 
         final String label;
         private final int[] rates;
@@ -86,7 +86,7 @@ final class VideoCalibrationPanel {
         hint.setTextSize(14);
         guide.addView(hint);
         cancelButton = new Button(activity);
-        cancelButton.setText("取消测试");
+        cancelButton.setText("Batalkan tes");
         cancelButton.setTextSize(13);
         cancelButton.setAllCaps(false);
         cancelButton.setOnClickListener(new View.OnClickListener() {
@@ -105,13 +105,13 @@ final class VideoCalibrationPanel {
         if (isActive() || activity.closed || !activity.resumed || !activity.videoReady || !WiredService.isVideoReady()) return;
         adapter = authorizedAdapter(WiredService.currentUsbBluetoothDevice());
         if (adapter == null) {
-            activity.showOperation("无法确认当前 USB 蓝牙适配器。请重新连上 CarPlay 后再测试。");
+            activity.showOperation("Adaptor Bluetooth USB belum dikenali. Sambungkan kembali CarPlay lalu coba tes lagi.");
             return;
         }
         int currentFps = WiredService.currentFps();
         String currentId = WiredService.currentConnectionId();
         if (currentId.isEmpty() || !activity.connectionId.equals(currentId) || currentFps != PlaybackOptions.normalize(currentFps)) {
-            activity.showOperation("当前投屏尚未稳定，请稍后重新开始对比。");
+            activity.showOperation("Proyeksi belum stabil. Coba lagi setelah gambar stabil.");
             return;
         }
         this.group = group;
@@ -142,7 +142,7 @@ final class VideoCalibrationPanel {
     private void prepareNextConnection() {
         phase = Phase.RELEASE;
         deadline = SystemClock.elapsedRealtime() + RELEASE_TIMEOUT_MS;
-        showGuide(progress() + " · 正在重连", true);
+        showGuide(progress() + " • Menyambungkan kembali", true);
         schedule(0);
     }
 
@@ -151,7 +151,7 @@ final class VideoCalibrationPanel {
     private void prepareMotion() {
         phase = Phase.PREPARE;
         deadline = SystemClock.elapsedRealtime() + PREPARE_MS;
-        showGuide(progress() + " · 请打开同一个列表，7 秒后开始", true);
+        showGuide(progress() + " • Buka daftar yang sama. Tes dimulai dalam 7 detik.", true);
     }
 
     private void schedule(long delayMs) {
@@ -164,10 +164,10 @@ final class VideoCalibrationPanel {
         long now = SystemClock.elapsedRealtime();
         switch (phase) {
             case RELEASE:
-                if (now >= deadline) { showResults("上一轮连接未能及时释放。"); return; }
+                if (now >= deadline) { showResults("Sesi sebelumnya belum ditutup."); return; }
                 if (WiredService.isBusy()) { schedule(POLL_MS); return; }
                 UsbDevice current = authorizedAdapter(adapter);
-                if (current == null) { showResults("USB 蓝牙适配器已断开或失去授权。"); return; }
+                if (current == null) { showResults("Adaptor Bluetooth USB terlepas atau izin berakhir."); return; }
                 phase = Phase.WAIT_VIDEO;
                 deadline = now + CONNECT_TIMEOUT_MS;
                 activity.connectPort(current, rates[leg]);
@@ -183,7 +183,7 @@ final class VideoCalibrationPanel {
                 if (now >= deadline) {
                     phase = Phase.START_MOTION;
                     deadline = now + MOTION_LEAD_IN_MS;
-                    showGuide(progress() + " · 现在持续上下滑动，直到本轮结束", true);
+                    showGuide(progress() + " • Gulir layar ke atas dan ke bawah sampai tes selesai.", true);
                 }
                 break;
             case START_MOTION:
@@ -202,10 +202,10 @@ final class VideoCalibrationPanel {
                 if (now >= deadline) { completeTrial(WiredService.finishVideoCalibration(trialId)); return; }
                 break;
             case RESTORE:
-                if (now >= deadline) { finishRestore("连接资源释放超时，请点击「连接」重试。"); return; }
+                if (now >= deadline) { finishRestore("Waktu tunggu sesi lama habis. Tekan Hubungkan untuk mencoba lagi."); return; }
                 if (WiredService.isBusy()) { schedule(POLL_MS); return; }
                 UsbDevice restoreAdapter = authorizedAdapter(adapter);
-                if (restoreAdapter == null) { finishRestore("请接回 USB 蓝牙适配器，然后点击「连接」。"); return; }
+                if (restoreAdapter == null) { finishRestore("Pasang kembali adaptor Bluetooth USB lalu tekan Hubungkan."); return; }
                 finishRestore(null);
                 activity.connectPort(restoreAdapter);
                 return;
@@ -258,10 +258,10 @@ final class VideoCalibrationPanel {
         final Integer recommended = result.getRecommendedFps();
         logResult(result);
         AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-            .setTitle(group.label + "对比结果")
+            .setTitle(group.label + " • Hasil perbandingan")
             .setMessage(resultText(result, additionalNote))
-            .setNegativeButton("保留设置并连接", null);
-        if (recommended != null) dialog.setPositiveButton("应用 " + recommended + " FPS 并连接",
+            .setNegativeButton("Simpan pengaturan dan hubungkan", null);
+        if (recommended != null) dialog.setPositiveButton("Pakai " + recommended + " FPS dan hubungkan",
             new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface value, int which) {
                     if (phase != Phase.RESULT || activity.closed || !activity.resumed) return;
@@ -283,35 +283,35 @@ final class VideoCalibrationPanel {
     private String resultText(VideoCalibration.Result result, String additionalNote) {
         StringBuilder text = new StringBuilder();
         Integer recommended = result.getRecommendedFps();
-        if (recommended == null) text.append("没有取得足够的稳定数据，建议保留当前设置。");
-        else text.append(result.getProvisional() ? "根据已有样本，暂推荐 " : "推荐 ").append(recommended).append(" FPS。");
+        if (recommended == null) text.append("Data belum cukup stabil. Pertahankan pengaturan sekarang.");
+        else text.append(result.getProvisional() ? "Saran sementara berdasarkan sampel • " : "Disarankan ").append(recommended).append(" FPS.");
         for (VideoCalibration.Evaluation evaluation : result.getEvaluations()) {
             VideoCalibration.Sample sample = evaluation.getSample();
             text.append("\n\n").append(sample.getRequestedFps()).append(" FPS · ").append(reason(evaluation.getReason()));
             if (!sample.getCompleted() || sample.getDurationMs() <= 0) continue;
             double receivedFps = sample.getReceivedFrames() * 1000.0 / sample.getDurationMs();
             double submittedFps = sample.getSurfaceSubmittedFrames() * 1000.0 / sample.getDurationMs();
-            text.append(String.format(Locale.ROOT, "\n从 iPhone 接收 %.1f / 提交屏幕 %.1f FPS · 提交最长间隔 %d ms",
+            text.append(String.format(Locale.ROOT, "\nDiterima %.1f / dikirim ke layar %.1f FPS • Jeda terpanjang %d ms",
                 receivedFps, submittedFps, sample.getSurfaceGapMaxMs()));
         }
         if (additionalNote != null) text.append("\n\n").append(additionalNote);
-        return text.append("\n\n接收统计来自网络视频流，提交统计来自车机解码输出。屏幕实际显示帧数未测量。\n当前设置：")
+        return text.append("\n\nLaju penerimaan diukur dari aliran video jaringan. Laju ke layar diukur dari keluaran dekoder. Jumlah bingkai yang terlihat di layar belum diukur.\nPengaturan saat ini • ")
             .append(PlaybackOptions.read(activity)).append(" FPS").toString();
     }
 
     private static String reason(VideoCalibration.Reason reason) {
         switch (reason) {
-            case SUSTAINED: return "持续稳定";
-            case INCOMPLETE: return "连接或采样未完成";
+            case SUSTAINED: return "Stabil sepanjang tes";
+            case INCOMPLETE: return "Koneksi atau pengambilan sampel belum selesai";
             case MOTION_UNVERIFIED:
-            case INSUFFICIENT_MOTION_EVIDENCE: return "有效画面变化不足";
-            case LOW_SOURCE_FRAME_RATE: return "实际接收帧率不足";
+            case INSUFFICIENT_MOTION_EVIDENCE: return "Perubahan gambar terlalu sedikit";
+            case LOW_SOURCE_FRAME_RATE: return "Laju bingkai masuk terlalu rendah";
             case LOW_AVERAGE_RATE:
-            case LOW_WORST_WINDOW_RATE: return "帧率不足";
-            case LONG_FRAME_GAP: return "出现明显长间隔";
-            case PRESENTATION_PRESSURE: return "积压或跳帧过多";
-            case HIGH_PIPELINE_DELAY: return "处理延迟偏高";
-            default: return "证据不足";
+            case LOW_WORST_WINDOW_RATE: return "Laju bingkai terlalu rendah";
+            case LONG_FRAME_GAP: return "Ada jeda lama antarbingkai";
+            case PRESENTATION_PRESSURE: return "Antrean terlalu panjang atau terlalu banyak bingkai dilewati";
+            case HIGH_PIPELINE_DELAY: return "Latensi pemrosesan tinggi";
+            default: return "Data belum cukup";
         }
     }
 
@@ -336,7 +336,7 @@ final class VideoCalibrationPanel {
 
     void cancel() {
         if (phase == Phase.IDLE) return;
-        if (phase == Phase.RESTORE) { finishRestore("测试已退出，可点击「连接」。"); return; }
+        if (phase == Phase.RESTORE) { finishRestore("Tes dihentikan. Tekan Hubungkan untuk mencoba lagi."); return; }
         restore();
     }
 
@@ -350,7 +350,7 @@ final class VideoCalibrationPanel {
         phase = Phase.RESTORE;
         if (resultDialog != null) resultDialog.dismiss();
         deadline = SystemClock.elapsedRealtime() + RELEASE_TIMEOUT_MS;
-        showGuide("正在按所选帧率重新连接…", false);
+        showGuide("Menghubungkan kembali dengan laju bingkai terpilih…", false);
         schedule(0);
     }
 
@@ -371,7 +371,7 @@ final class VideoCalibrationPanel {
     void onResume() {
         if (phase != Phase.RESTORE) return;
         deadline = SystemClock.elapsedRealtime() + RELEASE_TIMEOUT_MS;
-        showGuide("正在按所选帧率重新连接…", false);
+        showGuide("Menghubungkan kembali dengan laju bingkai terpilih…", false);
         schedule(0);
     }
 

@@ -241,7 +241,7 @@ public final class UsbBtHostStack implements Closeable {
             }
             if (failure != null) throw failure;
             if (!closed && outboundWorker == worker) {
-                throw new IOException("已配对的 iPhone 蓝牙连接未能安全结束");
+                throw new IOException("Koneksi Bluetooth sebelumnya belum ditutup dengan tuntas.");
             }
             if (!closed) {
                 rememberedFailure = resolveOwnedRememberedDeadline(rememberedFailure);
@@ -283,9 +283,9 @@ public final class UsbBtHostStack implements Closeable {
             if (failure != null) throw failure;
             if (closed) throw new InterruptedException("Connection stopped");
             if (!ready || !outboundOnly || outboundWorker != null || stream != null) {
-                throw new IOException("蓝牙主动搜索尚未就绪");
+                throw new IOException("Pencarian Bluetooth belum siap.");
             }
-            if (inquiryRunning) throw new IOException("蓝牙搜索正在进行");
+            if (inquiryRunning) throw new IOException("Pencarian Bluetooth sedang berjalan.");
             inquiryRunning = true;
         }
 
@@ -320,10 +320,10 @@ public final class UsbBtHostStack implements Closeable {
         synchronized (stateLock) {
             if (failure != null) throw failure;
             if (!outboundOnly || closed || !ready || peer == null) {
-                throw new IOException("无法开始连接已选 iPhone");
+                throw new IOException("Gagal mulai menghubungkan iPhone yang dipilih.");
             }
             if (peerClosed || stream != null || outboundWorker != null || inquiryRunning) {
-                throw new IOException("蓝牙通道无法用于新的连接请求");
+                throw new IOException("Kanal Bluetooth belum bisa dipakai untuk koneksi baru.");
             }
             outboundFailure = null;
             lastState = "rfcomm_connecting";
@@ -387,7 +387,7 @@ public final class UsbBtHostStack implements Closeable {
         final int status;
 
         OutboundFailure(String stage, int status, Throwable cause) {
-            super("连接 iPhone 失败，" + stage + "（状态 " + status + "）", cause);
+            super("Gagal menghubungkan iPhone • " + stage + " (status " + status + ")", cause);
             this.stage = stage;
             this.status = status;
         }
