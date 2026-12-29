@@ -78,6 +78,7 @@ data class AirPlayConfig(
     val mainBufferedAudio: Boolean = false,
     /** Combined Opus encode/decode capability supplied by the receiver. */
     val opusAudio: Boolean = false,
+    val realtimeAac: Boolean = true,
 )
 
 /** The offer, SETUP and controls must all honor the user's audio-output setting. */

@@ -44,6 +44,7 @@ class Iap2WirelessControlClient internal constructor(
         canInviteOverBluetooth: (() -> Boolean)? = null,
         onProgress: (String) -> Unit = {},
         alternateEndpoint: Iap2WirelessCarPlayEndpoint? = null,
+        legacyHotspotRetries: Boolean = false,
         // Runs before every permitted 0x5703 response so stale access point credentials can be rejected.
         beforeWifiConfiguration: () -> Unit = {},
         // A first Bluetooth bootstrap needs 0x5703 and 0x4301 before optional updates.
@@ -225,7 +226,9 @@ class Iap2WirelessControlClient internal constructor(
                     if (remainingNanos > 0) {
                         pollTimeout = min(pollTimeout, (remainingNanos + 999_999L) / 1_000_000L)
                     } else if (sendCarPlayInvitation()) {
-                        retryAtNanos = null
+                        // On slow head units iOS setup may outlast the initial four-second retry.
+                        retryAtNanos = if (legacyHotspotRetries && carPlayStartSessionsSent in 2..3)
+                            nowNanos() + 12_000_000_000L else null
                     } else {
                         // A provisional TCP connection can close without producing an iAP2 frame.
                         pollTimeout = min(pollTimeout, START_SESSION_RETRY_CHECK_MILLIS)

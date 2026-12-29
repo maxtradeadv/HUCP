@@ -7,9 +7,9 @@ import java.io.*;import java.net.*;import java.util.*;import java.util.concurren
 
 /** API17 external USB Bluetooth plus Wi-Fi CarPlay connection panel. */
 public class MainActivity extends Activity {
- static final String PREF_BLUETOOTH_NAME="bluetooth_name",PREF_BT_EIR_PROFILE="bluetooth_eir_profile";static final String DEFAULT_BLUETOOTH_NAME="DiPlay-HU";static final long CONNECT_QUEUE_TIMEOUT_MS=20000;
+ static final String PREF_BLUETOOTH_NAME="bluetooth_name",PREF_BT_EIR_PROFILE="bluetooth_eir_profile";static final String DEFAULT_BLUETOOTH_NAME="HUPLAY";static final long CONNECT_QUEUE_TIMEOUT_MS=20000;
  static boolean isValidBluetoothName(String value){if(value==null)return false;String name=value.trim();if(name.length()==0)return false;int bytes=0;for(int i=0;i<name.length();i++){char c=name.charAt(i);if(Character.isISOControl(c)||(c>=0xd800&&c<=0xdfff))return false;bytes+=c<=0x7f?1:c<=0x7ff?2:3;if(bytes>32)return false;}return true;}
- static String bluetoothName(Context context){String value=context.getSharedPreferences("hybrid_settings",MODE_PRIVATE).getString(PREF_BLUETOOTH_NAME,DEFAULT_BLUETOOTH_NAME);if("DiPlay Hybrid".equals(value))value=DEFAULT_BLUETOOTH_NAME;return isValidBluetoothName(value)?value.trim():DEFAULT_BLUETOOTH_NAME;}
+ static String bluetoothName(Context context){String value=context.getSharedPreferences("hybrid_settings",MODE_PRIVATE).getString(PREF_BLUETOOTH_NAME,DEFAULT_BLUETOOTH_NAME);if("DiPlay Hybrid".equals(value)||"DiPlay-HU".equals(value))value=DEFAULT_BLUETOOTH_NAME;return isValidBluetoothName(value)?value.trim():DEFAULT_BLUETOOTH_NAME;}
  static int bluetoothEirProfile(Context context,boolean carPlayDefault){return context.getSharedPreferences("hybrid_settings",MODE_PRIVATE).getInt(PREF_BT_EIR_PROFILE,carPlayDefault?1:0)==1?1:0;}
  static final String PREF_USB_BT_PEER = "usb_bt_remembered_peer";
  static final String EXTRA_FORCE_SOFTAP = "force_softap";
@@ -117,14 +117,14 @@ public class MainActivity extends Activity {
  private void buildMainContent(){  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(22),dp(22),dp(22),dp(18));root.setBackgroundDrawable(panelBackground());
   LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setOrientation(0);
   ImageView logo=new ImageView(this);logo.setImageBitmap(startupSplash.logoBitmap());logo.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams logoLp=new LinearLayout.LayoutParams(dp(50),dp(50));logoLp.rightMargin=dp(13);header.addView(logo,logoLp);
-  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);TextView title=new TextView(this);title.setText("DiPlay");title.setTextSize(25);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));title.setTextColor(0xfff2f7fc);brand.addView(title);TextView subtitle=new TextView(this);subtitle.setText("CarPlay nirkabel • Bluetooth USB + Wi-Fi HU");subtitle.setTextSize(12);subtitle.setTextColor(0xff91a7bb);brand.addView(subtitle);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);TextView title=new TextView(this);title.setText("HUPLAY");title.setTextSize(25);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));title.setTextColor(0xfff2f7fc);brand.addView(title);TextView subtitle=new TextView(this);subtitle.setText("CarPlay nirkabel • Bluetooth USB + Wi-Fi HU");subtitle.setTextSize(12);subtitle.setTextColor(0xff91a7bb);brand.addView(subtitle);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   TextView versionBadge=new TextView(this);String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}versionBadge.setText(version);versionBadge.setTextSize(10);versionBadge.setTextColor(0xff9ecfe0);versionBadge.setPadding(dp(9),dp(6),dp(9),dp(6));GradientDrawable badge=new GradientDrawable();badge.setColor(0xff132638);badge.setCornerRadius(dp(20));badge.setStroke(dp(1),0xff284457);versionBadge.setBackgroundDrawable(badge);header.addView(versionBadge);root.addView(header);
   TextView section=new TextView(this);section.setText("Status koneksi");section.setTextSize(12);section.setTextColor(0xff7e9ab0);section.setPadding(0,dp(25),0,dp(8));root.addView(section);
   LinearLayout statusCard=new LinearLayout(this);statusCard.setOrientation(1);statusCard.setPadding(dp(16),dp(15),dp(16),dp(15));GradientDrawable cardBg=new GradientDrawable();cardBg.setColor(0xff111e2d);cardBg.setCornerRadius(dp(16));cardBg.setStroke(dp(1),0xff263c50);statusCard.setBackgroundDrawable(cardBg);
   LinearLayout statusLine=new LinearLayout(this);statusLine.setGravity(Gravity.CENTER_VERTICAL);View statusDot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setColor(0xff38c7df);dotBg.setShape(GradientDrawable.OVAL);statusDot.setBackgroundDrawable(dotBg);LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(9),dp(9));dotLp.rightMargin=dp(10);statusLine.addView(statusDot,dotLp);
   status=new TextView(this);status.setTextSize(16);status.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));status.setTextColor(0xffe6f0f8);status.setText("Menunggu iPhone");statusLine.addView(status);statusCard.addView(statusLine);
   boolean wifiDirect = prefersWifiDirect();
-  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"Mode otomatis mengutamakan Wi-Fi Direct.":"Tekan Hubungkan, lalu pilih DiPlay-HU di CarPlay. Aktifkan hotspot HU untuk proyeksi.");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
+  operationStatus=new TextView(this);operationStatus.setTextSize(12);operationStatus.setTextColor(0xff91a8ba);operationStatus.setPadding(dp(19),dp(5),0,0);operationStatus.setText(wifiDirect?"Mode otomatis mengutamakan Wi-Fi Direct.":"Tekan Hubungkan, lalu pilih HUPLAY di CarPlay. Aktifkan hotspot HU untuk proyeksi.");operationStatus.setVisibility(View.VISIBLE);statusCard.addView(operationStatus);root.addView(statusCard);
    button(root,PanelAction.CONNECT,"Hubungkan",new Runnable(){public void run(){requestManualConnection();}});
   button(root,PanelAction.STOP,"Putuskan",new Runnable(){public void run(){stopConnection();}});
   hotspotSettingsButton=button(root,"Hotspot HU",new Runnable(){public void run(){showHotspotPassphraseDialog();}});
@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
   button(root,PanelAction.REPORT,"Diagnostik koneksi",new Runnable(){public void run(){showHuDiagnostics();}});
   button(root,"Identitas MFi",new Runnable(){public void run(){showAccessoryIdentity();}});
   frameRateButton=button(root,FRAME_RATE_ACTION,new Runnable(){public void run(){showFrameRateDialog();}});
+  button(root,"Mode musik",new Runnable(){public void run(){showMusicMode();}});
   callPlaybackButton=button(root,CALL_VOLUME_ACTION,new Runnable(){public void run(){showCallPlaybackDialog();}});
   updateFrameRateButton();
   updateCallPlaybackButton();
@@ -373,7 +374,7 @@ public class MainActivity extends Activity {
         getSharedPreferences("hybrid_settings", MODE_PRIVATE).edit().putBoolean(PREF_HU_HOTSPOT, hotspot).apply();
         setForceSoftAp(hotspot);
         showOperation(hotspot ? "Aktifkan hotspot HU dan sambungkan iPhone ke jaringan itu."
-                             : "DiPlay akan mengutamakan Wi-Fi Direct.");
+                             : "HUPLAY akan mengutamakan Wi-Fi Direct.");
         dialog.dismiss();
        }
       })
@@ -388,7 +389,7 @@ public class MainActivity extends Activity {
   final List<LinkKeyStore.SavedPair> pairs = LinkKeyStore.savedPairs(this);
   if (pairs.isEmpty()) {
    new AlertDialog.Builder(this).setTitle("Belum ada pasangan di aplikasi ini")
-       .setMessage("Jika pernah terhubung, lupakan DiPlay-HU di menu Bluetooth dan CarPlay pada iPhone. Setelah itu tekan Hubungkan dan pilih DiPlay-HU di CarPlay.")
+       .setMessage("Jika pernah terhubung, lupakan HUPLAY di menu Bluetooth dan CarPlay pada iPhone. Setelah itu tekan Hubungkan dan pilih HUPLAY di CarPlay.")
        .setPositiveButton("Tutup", null).show();
    return;
   }
@@ -403,7 +404,7 @@ public class MainActivity extends Activity {
 
  private void confirmForget(final LinkKeyStore.SavedPair pair) {
   new AlertDialog.Builder(this).setTitle("Lupakan pasangan ini?")
-      .setMessage(pair.label() + "\n\nHanya pasangan Bluetooth ini yang dihapus dari DiPlay. Lupakan juga DiPlay-HU di Bluetooth dan CarPlay iPhone.")
+      .setMessage(pair.label() + "\n\nHanya pasangan Bluetooth ini yang dihapus dari HUPLAY. Lupakan juga HUPLAY di Bluetooth dan CarPlay iPhone.")
       .setPositiveButton("Lupakan", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) {
        if (interactionBusy() || WiredService.isBusy()) {
@@ -411,11 +412,23 @@ public class MainActivity extends Activity {
         return;
        }
        pair.forget(MainActivity.this);
-       showOperation("Pasangan dihapus. Lupakan DiPlay-HU di iPhone lalu tekan Hubungkan.");
+       showOperation("Pasangan dihapus. Lupakan HUPLAY di iPhone lalu tekan Hubungkan.");
        }
       }).setNegativeButton("Batal", null).show();
  }
 
+ private void showMusicMode(){
+  final android.content.SharedPreferences prefs=getSharedPreferences("hybrid_settings",MODE_PRIVATE);
+  String[] modes={"Real-time • AAC atau PCM","PCM saja • jika musik berhenti","Otomatis • seperti hu.7"};
+  new AlertDialog.Builder(this).setTitle("Mode musik HUPLAY")
+   .setSingleChoiceItems(modes,prefs.getInt("hu_music_mode",0),new DialogInterface.OnClickListener(){
+    public void onClick(DialogInterface dialog,int which){
+     prefs.edit().putInt("hu_music_mode",which).apply();
+     dialog.dismiss();
+     showOperation("Mode musik disimpan. Putuskan dan hubungkan kembali CarPlay untuk menerapkan.");
+    }
+   }).setNegativeButton("Tutup",null).show();
+ }
  private void showAccessoryIdentity() {
   if (interactionBusy() || WiredService.isBusy()) {
    showOperation("Putuskan koneksi sebelum mengatur identitas aksesori.");
@@ -423,8 +436,8 @@ public class MainActivity extends Activity {
   }
   boolean selected = VerifiedMfiCache.selected(this);
   AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Identitas aksesori MFi")
-      .setMessage((selected ? "Identitas sistem sudah dipilih." : "Belum ada identitas sistem yang dipilih.")
-       + "\n\nCM390 menyediakan Bluetooth. Untuk proyeksi CarPlay, pilih hanya sertifikat aksesori MFi berizin yang sudah disediakan di penyimpanan kredensial Android HU. Aplikasi tidak menyalin kunci pribadi.")
+      .setMessage((selected ? "Identitas sistem sudah dipilih." : "Aplikasi akan memakai identitas MFi bawaan.")
+       + "\n\nAPK pribadi ini berisi kunci MFi. Jangan bagikan APK. Jika Anda memilih sertifikat Android, aplikasi akan memakainya sampai pilihan dilepas.")
       .setNegativeButton("Tutup", null)
       .setPositiveButton("Pilih sertifikat", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) { chooseAccessoryIdentity(); }
@@ -515,7 +528,7 @@ public class MainActivity extends Activity {
    showOperation("Papan klip tidak tersedia.");
    return;
   }
-  clipboard.setPrimaryClip(ClipData.newPlainText("DiPlay-HU", report));
+  clipboard.setPrimaryClip(ClipData.newPlainText("HUPLAY", report));
   showOperation("Log koneksi disalin.");
  }
 
@@ -523,7 +536,7 @@ public class MainActivity extends Activity {
   pendingHuReport = report;
   try {
    Intent save = new Intent("android.intent.action.CREATE_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE)
-       .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "DiPlay-HU.txt");
+       .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "HUPLAY.txt");
    startActivityForResult(save, SAVE_HU_DIAGNOSTICS);
   } catch (ActivityNotFoundException missing) {
    pendingHuReport = null;
@@ -622,7 +635,7 @@ public class MainActivity extends Activity {
   final boolean connectAfter = purpose.connecting();
   if (busy || maintenance || closed) return;
   if (!connectAfter && (connectPending || permissionPending)) {
-   showOperation("DiPlay sedang menyiapkan koneksi. Tekan Putuskan untuk mengubah kata sandi hotspot HU.");
+   showOperation("HUPLAY sedang menyiapkan koneksi. Tekan Putuskan untuk mengubah kata sandi hotspot HU.");
    return;
   }
   if (connectAfter) {
@@ -702,7 +715,7 @@ public class MainActivity extends Activity {
   } else if ("ap_not_enabled".equals(reason)) {
    detail = "Aktifkan hotspot Wi-Fi di pengaturan HU.";
   } else {
-   detail = "DiPlay belum bisa membaca konfigurasi hotspot. Periksa pengaturan hotspot HU, simpan lalu coba lagi.";
+   detail = "HUPLAY belum bisa membaca konfigurasi hotspot. Periksa pengaturan hotspot HU, simpan lalu coba lagi.";
   }
   queueHotspotPrompt(detail, purpose, false);
  }
@@ -738,7 +751,7 @@ public class MainActivity extends Activity {
   final boolean disableHotspot = disableHotspotForWifiDirect;
   final AlertDialog dialog = new AlertDialog.Builder(this)
       .setTitle(disableHotspot ? "Matikan hotspot HU" : "Hotspot HU belum siap")
-      .setMessage(pendingHotspotPrompt + (purpose == null ? "" : "\nKembali ke DiPlay setelah mengatur hotspot untuk melanjutkan koneksi."))
+      .setMessage(pendingHotspotPrompt + (purpose == null ? "" : "\nKembali ke HUPLAY setelah mengatur hotspot untuk melanjutkan koneksi."))
       .setPositiveButton("Atur hotspot", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface ignored, int which) {
         clearHotspotRecovery();
@@ -778,9 +791,9 @@ public class MainActivity extends Activity {
     return;
    }
   }
-  showOperation(disableHotspot ? "Matikan hotspot HU, kembali ke DiPlay lalu tekan Hubungkan."
-      : resumePurpose == null ? "Aktifkan hotspot HU, kembali ke DiPlay lalu tekan Hubungkan."
-      : "Aktifkan hotspot HU lalu kembali ke DiPlay untuk melanjutkan koneksi.");
+  showOperation(disableHotspot ? "Matikan hotspot HU, kembali ke HUPLAY lalu tekan Hubungkan."
+      : resumePurpose == null ? "Aktifkan hotspot HU, kembali ke HUPLAY lalu tekan Hubungkan."
+      : "Aktifkan hotspot HU lalu kembali ke HUPLAY untuk melanjutkan koneksi.");
  }
 
 
@@ -796,7 +809,7 @@ public class MainActivity extends Activity {
   }
   if (systemProvidesCredential) {
    boolean open = "android_softap_configuration_open".equals(source);
-   String detail = open ? "Hotspot ini tidak memakai kata sandi." : "DiPlay memakai kata sandi hotspot yang tersimpan di HU. Anda dapat mengubahnya di pengaturan hotspot.";
+   String detail = open ? "Hotspot ini tidak memakai kata sandi." : "HUPLAY memakai kata sandi hotspot yang tersimpan di HU. Anda dapat mengubahnya di pengaturan hotspot.";
    AlertDialog.Builder dialog = new AlertDialog.Builder(this)
        .setTitle(connectAfter ? "Periksa hotspot HU" : "Hotspot HU saat ini")
        .setMessage("Hotspot HU “" + setup.getSsid() + "”. " + detail
@@ -875,7 +888,7 @@ public class MainActivity extends Activity {
    builder.setNeutralButton("Hapus kata sandi", new DialogInterface.OnClickListener() {
     public void onClick(DialogInterface ignored, int which) {
      if (HybridNetwork.clearHotspotPassphrase(MainActivity.this, setup)) {
-      showOperation("DiPlay telah menghapus kata sandi hotspot yang tersimpan.");
+      showOperation("HUPLAY telah menghapus kata sandi hotspot yang tersimpan.");
      } else {
       wifiSetupChanged(WifiPurpose.SETTINGS);
      }
@@ -1028,7 +1041,7 @@ public class MainActivity extends Activity {
       .setTitle("Bandingkan kelancaran gambar")
       .setMessage("Parkirkan kendaraan sebelum memilih kelompok.\nStandar • " + VideoCalibrationPanel.Group.BASIC.describeRates()
           + "\nFPS tinggi • " + VideoCalibrationPanel.Group.HIGH.describeRates()
-          + ". Pengaturan 40 FPS ke atas masih eksperimental.\n\nDiPlay akan mengubah FPS otomatis. Buka daftar yang sama tiap putaran dan gulir selama 15 detik sesuai petunjuk. Tekan Kembali untuk membatalkan.")
+          + ". Pengaturan 40 FPS ke atas masih eksperimental.\n\nHUPLAY akan mengubah FPS otomatis. Buka daftar yang sama tiap putaran dan gulir selama 15 detik sesuai petunjuk. Tekan Kembali untuk membatalkan.")
       .setNegativeButton("Batal", null)
       .setNeutralButton("FPS tinggi", new DialogInterface.OnClickListener() {
        public void onClick(DialogInterface dialog, int which) { videoCalibration.start(VideoCalibrationPanel.Group.HIGH); }
@@ -1691,7 +1704,7 @@ public class MainActivity extends Activity {
  private static String connectionFailureSummary(String message) {
   if (message == null) return "Koneksi gagal. Lihat Diagnostik koneksi.";
   if (message.contains("HU_BT_SCAN_UNCONFIRMED")) return "CM390 belum mengonfirmasi mode penemuan. Periksa Diagnostik koneksi.";
-  if (message.contains("HU_BT_PAIRING_TIMEOUT")) return "Waktu pemasangan habis. Tekan Hubungkan dan pilih DiPlay-HU di CarPlay pada iPhone.";
+  if (message.contains("HU_BT_PAIRING_TIMEOUT")) return "Waktu pemasangan habis. Tekan Hubungkan dan pilih HUPLAY di CarPlay pada iPhone.";
   if (message.contains("AuthenticationFailed")) return "iPhone menolak autentikasi aksesori MFi.";
   if (message.contains("iAP2")) return "Negosiasi iAP2 belum selesai. Periksa koneksi iPhone.";
   if (message.contains("HCI")) return "CM390 belum siap. Periksa izin USB dan pasang kembali adaptor.";
@@ -1759,7 +1772,7 @@ public class MainActivity extends Activity {
    connectPending=true;
    connectPendingSince=now;
    status.setText("Menyambungkan ulang");
-   showOperation("DiPlay akan mencoba sekali lagi.");
+   showOperation("HUPLAY akan mencoba sekali lagi.");
    scheduleConnection(0);
    return;
   }
@@ -1771,7 +1784,7 @@ public class MainActivity extends Activity {
    dismissWirelessPairing();
    if (message != null && message.contains("HU_BT_KEY_MISSING")) {
     status.setText("Bluetooth • kunci pasangan hilang (0x06)");
-    showOperation("Tekan Pasangkan ulang. Lupakan DiPlay-HU di Bluetooth dan CarPlay iPhone, lalu hubungkan lagi.");
+    showOperation("Tekan Pasangkan ulang. Lupakan HUPLAY di Bluetooth dan CarPlay iPhone, lalu hubungkan lagi.");
     return;
    }
    if (message != null && message.contains("HU_MFI_UNAVAILABLE")) {

@@ -15,12 +15,12 @@ import java.util.Locale;
 
 /** Local export of structured connection metadata from the original wireless service. */
 final class HuConnectionReport {
-    private static final int MAX_EVENTS = 100;
+    private static final int MAX_EVENTS = 180;
 
     private HuConnectionReport() {}
 
     static String collect(Context context) throws Exception {
-        StringBuilder report = new StringBuilder("DiPlay Wireless • Diagnostik koneksi\n");
+        StringBuilder report = new StringBuilder("HUPLAY • Diagnostik koneksi\n");
         report.append("HU ").append(Build.MODEL).append(" / ").append(Build.HARDWARE)
                 .append(" • Android ").append(Build.VERSION.RELEASE)
                 .append(" • API ").append(Build.VERSION.SDK_INT).append('\n');
@@ -63,6 +63,42 @@ final class HuConnectionReport {
 
     static String summarize(String type, JSONObject detail) {
         if (detail == null) return null;
+        if ("AUDIO_FOCUS".equals(type)) {
+            String event = detail.optString("detail").split(" ", 2)[0];
+            if (!event.matches("granted|denied|change=-?[0-9]+|playback_ended|foreground_retry_allowed")) return null;
+            return "Fokus audio • " + safeToken(detail.optString("role")) + " • " + event
+                    + " • volume " + detail.optInt("focusStreamVolume",-1);
+        }
+        if ("MEDIA".equals(type) || "AIRPLAY".equals(type)) {
+            String[] fields = detail.optString("detail").split(" ");
+            if (fields.length == 0) return null;
+            String event = fields[0];
+            if (event.startsWith("audio_failed=")) return "Audio gagal • " + safeToken(event.substring(13));
+            if (!(event.equals("audio_profile") || event.equals("audio_setup") || event.equals("audio_started")
+                    || event.equals("audio_stream_start") || event.equals("audio_first_pcm_written")
+                    || event.equals("audio_music_starved") || event.equals("audio_stopped")
+                    || event.equals("audio_stream_failed") || event.equals("audio_decrypt_failed")
+                    || event.equals("audio_receive_failed"))) return null;
+            StringBuilder message = new StringBuilder("Audio • ").append(event);
+            for (String field : fields) {
+                if (field.matches("(mode|aac|buffered|codec|type|role|kind|streamType|sampleRate|stage|success|error|result)=[A-Za-z0-9_]{1,45}"))
+                    message.append(' ').append(field);
+            }
+            return message.toString();
+        }
+        if ("HYBRID_START_SESSION_SENT".equals(type))
+            return "AirPlay • " + ("retry".equals(detail.optString("stage")) ? "undangan ulang" : "undangan awal")
+                + " • port " + detail.optInt("localPort") + " • alamat " + detail.optInt("addressCount");
+        if ("HYBRID_PATH_PROBE".equals(type))
+            return "Tes jaringan • " + safeToken(detail.optString("stage"));
+        if ("HYBRID_AIRPLAY_ACCEPT".equals(type))
+            return "AirPlay • TCP masuk";
+        if ("HYBRID_CONTROL_END".equals(type))
+            return "Hasil • " + safeToken(detail.optString("terminal"))
+                + " • undangan " + detail.optInt("carPlayStartSessionsSent")
+                + " • konfigurasi Wi-Fi " + detail.optInt("wifiConfigurationsSent")
+                + " • TCP AirPlay " + yes(detail.optBoolean("airplayTcpAccepted"))
+                + " • video " + yes(detail.optBoolean("videoReady"));
         if ("HU_WIRELESS_PHASE".equals(type)) {
             String stage = safeToken(detail.optString("stage"));
             if ("mfi_unavailable".equals(stage)) return "iAP2 siap • identitas aksesori MFi tidak tersedia";

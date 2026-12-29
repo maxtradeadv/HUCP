@@ -36,7 +36,7 @@ final class StartupSplashView extends View {
         } catch (Exception ignored) { }
         logo = decoded;
         setClickable(true);
-        setContentDescription("DiPlay sedang menyiapkan koneksi");
+        setContentDescription("HUPLAY sedang menyiapkan koneksi");
     }
 
     private float dp(float value) { return value * density; }
@@ -90,7 +90,7 @@ final class StartupSplashView extends View {
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         paint.setTextSize(dp(30));
         paint.setColor(0xfff5f9ff);
-        canvas.drawText("DiPlay", cx, cy + dp(126), paint);
+        canvas.drawText("HUPLAY", cx, cy + dp(126), paint);
         paint.setTypeface(android.graphics.Typeface.create("sans-serif", 0));
         paint.setTextSize(dp(14));
         paint.setColor(0xffa8bacd);

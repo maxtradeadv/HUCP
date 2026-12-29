@@ -236,7 +236,7 @@ final class ConnectionProgressView extends View {
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         paint.setTextSize(dp(11));
         paint.setColor(0xff64cbe0);
-        canvas.drawText("DIPLAY  ·  CM390 / CM591  ·  CARPLAY NIRKABEL", cx, card.top + dp(30), paint);
+        canvas.drawText("HUPLAY  ·  CM390 / CM591  ·  CARPLAY NIRKABEL", cx, card.top + dp(30), paint);
 
         final long now = SystemClock.uptimeMillis();
         float delta = targetProgress - progress;

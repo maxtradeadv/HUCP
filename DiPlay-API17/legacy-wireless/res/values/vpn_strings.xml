@@ -1,4 +1,4 @@
 <resources>
- <string name="vpn_auto_label">Konfirmasi VPN DiPlay</string>
- <string name="vpn_auto_description">Mengonfirmasi dialog VPN sistem saat DiPlay meminta izin. Pengaturan ini dapat dinonaktifkan kapan saja.</string>
+ <string name="vpn_auto_label">Konfirmasi VPN HUPLAY</string>
+ <string name="vpn_auto_description">Mengonfirmasi dialog VPN sistem saat HUPLAY meminta izin. Pengaturan ini dapat dinonaktifkan kapan saja.</string>
 </resources>

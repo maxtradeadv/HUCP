@@ -1355,7 +1355,7 @@ class WiredService:Service() {
     // Once audio is confirmed, leave the separate visible first-frame watchdog in charge.
    }else fail(IOException("startup timeout"),"startup_watchdog")
   }},180,TimeUnit.SECONDS)
-  val notification=Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("DiPlay CarPlay").setContentText("Menghubungkan CarPlay. Tekan Putuskan di aplikasi untuk berhenti.").build();startForeground(1702,notification)
+  val notification=Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("HUPLAY").setContentText("Menghubungkan CarPlay. Tekan Putuskan di aplikasi untuk berhenti.").build();startForeground(1702,notification)
   i?.getStringArrayListExtra(MainActivity.EXTRA_UNAVAILABLE_IPHONES).orEmpty()
    .filter(WirelessPhoneReconnect::isBluetoothAddress).mapTo(unavailablePhones){it.uppercase(Locale.US)}
   coldHandoffRetryPeer=i?.getStringExtra(MainActivity.EXTRA_COLD_HANDOFF_PEER)
@@ -1851,9 +1851,14 @@ class WiredService:Service() {
   val legacyOtherKeys=otherControllerKeys+otherAirPlayControllers.mapNotNull{pairings.get(it)?.let(::controllerKeyFingerprint)}
   otherControllerKeys=selectedTransportVerifiedKey?.let{legacyOtherKeys-it}?:legacyOtherKeys
   val ipv6ListenerAvailable=ipv6Address!=null
+  val musicMode=getSharedPreferences("hybrid_settings",MODE_PRIVATE).getInt("hu_music_mode",0)
+  val offerAac=bufferedAacAvailable && musicMode!=1
+  val offerBuffered=offerAac && musicMode==2
+  log("MEDIA","audio_profile mode=$musicMode aac=$offerAac buffered=$offerBuffered")
   val configAir=AirPlayConfig(bluetoothName,accessoryMac,hybridBluetoothMac,"320.20",
    AirPlayDisplayConfig(projectionConfig.width,projectionConfig.height,fps=selectedFps),microphone=true,
-   port=airplayPort,opusAudio=true,mainBufferedAudio=bufferedAacAvailable)
+   port=airplayPort,opusAudio=true,mainBufferedAudio=offerBuffered,realtimeAac=offerAac,
+   manufacturer="HUPLAY",model="HUPLAY CM390",oemLabel="HUPLAY")
   recordRuntimeLink("buffered_media_capability","aacDecoder=$bufferedAacAvailable")
   for((address,bound) in listeners){
    val family=if(address is Inet4Address)"ipv4" else "ipv6"
@@ -1931,12 +1936,13 @@ class WiredService:Service() {
    )
    val ipv4WireAddress=wifi.localAddress.hostAddress
    val ipv6WireAddress=ipv6Address?.hostAddress?.substringBefore('%')
-   val invitationAddresses=listOfNotNull(ipv4WireAddress,ipv6WireAddress)
+   val legacyAp = !useP2p && android.os.Build.VERSION.SDK_INT <= 23
+   val invitationAddresses=if(legacyAp) listOf(ipv4WireAddress) else listOfNotNull(ipv4WireAddress,ipv6WireAddress)
    val endpoint=endpointFor(invitationAddresses)
    val alternateEndpoint=ipv6WireAddress?.let{endpointFor(listOf(ipv4WireAddress))}
    val wirelessIdentity=Iap2WirelessIdentification(hybridBluetoothMac,wifi.ssid)
    val appVersion=runCatching{packageManager.getPackageInfo(packageName,0).versionName}.getOrNull()?.takeIf{it.isNotBlank()}?:"unknown"
-   val ident=Iap2IdentificationConfig(bluetoothName,"SongDM-MX9A0","Independent",store.hostId,appVersion,"API17",0,language="zh",wireless=wirelessIdentity,wirelessCarPlaySsid=wifi.ssid,usbHostTransportComponentEnabled=false)
+   val ident=Iap2IdentificationConfig(bluetoothName,"HUPLAY CM390","HUPLAY",store.hostId,appVersion,"API17",0,language="zh",wireless=wirelessIdentity,wirelessCarPlaySsid=wifi.ssid,usbHostTransportComponentEnabled=false)
   val offerGnss=LegacyCarPlayLocationProvider.canReport(this)
   val offerCanSpeed=vehicleSignals?.isSupported()==true
   val runtimeIdent=ident.copy(locationInformationEnabled=offerGnss||offerCanSpeed,
@@ -2021,11 +2027,12 @@ class WiredService:Service() {
    validateHotspotBinding(wifi,verifyIpv6=ipv6Address!=null)
    Unit
   }
-  val handoffTimeoutMillis=45_000L
+  val handoffTimeoutMillis=if(legacyAp) 65_000L else 45_000L
   val result=try{Iap2WirelessControlClient(csm,mfi).run(
-   ident,endpoint,timeoutMillis=handoffTimeoutMillis,alternateEndpoint=alternateEndpoint,
+   ident,endpoint,timeoutMillis=handoffTimeoutMillis,alternateEndpoint=alternateEndpoint,legacyHotspotRetries=legacyAp,
    canInviteOverBluetooth={
     !closed&&session==null&&!handoff.tunnelReady&&!wifiRecoveryInProgress()&&
+     (!legacyAp || sessions.isEmpty())&&
      (!startSent.get()||!selectedAirPlayResponding())
    },
    keepAliveAfterDeadline={session!=null||handoff.tunnelReady||wifiRecoveryInProgress()},

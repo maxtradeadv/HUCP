@@ -43,4 +43,15 @@ class HuConnectionTest {
         assertTrue(text.contains("MFi"))
         assertFalse(text.contains("private detail"))
     }
+
+    @Test fun distinguishesProbeFromAirplayWithoutExposingCredentials() {
+        val detail = JSONObject().put("stage","http_200").put("passphrase","private")
+        assertEquals("Tes jaringan • http_200", HuConnectionReport.summarize("HYBRID_PATH_PROBE",detail))
+        assertEquals("AirPlay • TCP masuk", HuConnectionReport.summarize("HYBRID_AIRPLAY_ACCEPT",detail))
+        val end = detail.put("carPlayStartSessionsSent",4).put("airplayTcpAccepted",false)
+        val summary = HuConnectionReport.summarize("HYBRID_CONTROL_END",end)
+        assertTrue(summary.contains("undangan 4"))
+        assertTrue(summary.contains("TCP AirPlay tidak"))
+        assertFalse(summary.contains("private"))
+    }
 }

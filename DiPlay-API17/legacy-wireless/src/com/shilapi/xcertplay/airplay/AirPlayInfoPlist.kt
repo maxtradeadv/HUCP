@@ -50,7 +50,7 @@ object AirPlayInfoPlist {
         )
         if (!config.disableAudioOutput) {
             info["audioLatencies"] = audioLatencies()
-            info["audioFormats"] = audioFormats(config.entertainmentSampleRate, config.microphone, config.mainBufferedAudio, config.opusAudio)
+            info["audioFormats"] = audioFormats(config.entertainmentSampleRate, config.microphone, config.mainBufferedAudio, config.opusAudio, config.realtimeAac)
         }
         // This receiver has no OEM home-screen to switch to. Advertising enhancedRequestCarUI
         // makes iOS offer a vehicle tile that this API 17 app cannot service.
@@ -115,6 +115,7 @@ object AirPlayInfoPlist {
         microphone: Boolean,
         mainBuffered: Boolean,
         opusAudio: Boolean,
+        realtimeAac: Boolean,
     ): List<Map<String, Any?>> {
         fun format(type: Int, audioType: String, outputFormats: Int, inputFormats: Int? = null): Map<String, Any?> {
             val entry = linkedMapOf<String, Any?>(
@@ -144,8 +145,8 @@ object AirPlayInfoPlist {
             format(100, "telephony", pcmMono or opus, wirelessInput),
             format(100, "speechRecognition", pcmMono or opus, wirelessInput),
             format(101, "default", pcm or opus),
-            format(102, "media", aacLc),
-        ) + if (mainBuffered) {
+            if (realtimeAac) format(102, "media", aacLc) else null,
+        ).filterNotNull() + if (mainBuffered) {
             // The buffered music stream; the iPhone (iOS 27) opened it only with AAC-LC, not PCM or ALAC.
             listOf(format(BufferedAudioStream.STREAM_TYPE, "media", aacLc))
         } else emptyList()
